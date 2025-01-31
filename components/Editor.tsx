@@ -2,9 +2,10 @@ import { Sandpack, SandpackCodeEditor, SandpackConsole, SandpackLayout, Sandpack
 import { useEffect } from "react";
 //@ts-ignore
 import { SandpackFileExplorer } from 'sandpack-file-explorer';
+import FileExplorer from "./editorUI/FileExplorer";
 
 type EditorProps = {
-  onFilesChange?: any
+  onFilesChange?: any,
 }
 
 export default function Editor(props:SandpackProviderProps & EditorProps){  
@@ -13,7 +14,8 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
       {...props}
       
     >
-      <SandpackLayout>
+      <SandpackLayout className="bg-transparent">
+        <FileExplorer/>
         <SandpackFileExplorer />
         <CodeChangeReporter onFilesChange={props.onFilesChange} />
         <SandpackCodeEditor style={{height: '85vh'}} className="h-full" closableTabs showTabs />

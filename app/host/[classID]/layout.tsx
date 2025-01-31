@@ -3,7 +3,7 @@
 import { ClassContext } from "@/components/providers";
 import Spinner from "@/components/ui/spinner";
 import localforage from "localforage";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react"
 import { io, Socket } from "socket.io-client"
 
@@ -13,7 +13,8 @@ export default function Layout({children}:{children: any}){
     const [classData, setClassData] = useState<any>(null)
     const [lesson, setLesson] = useState<any>(null)
     const [tasks, setTasks] = useState<any>([])
-    const { classID, segment } = useParams()
+    const [stage, setStage] = useState(0)
+    const { classID, activeTask } = useParams()
     const router = useRouter()
     useEffect(()=>{
         (async()=>{
@@ -68,28 +69,34 @@ export default function Layout({children}:{children: any}){
                         name: lesson.name,
                         description: lesson.description,
                         tasks,
-                        responses: _class.responses[data.requesterID],
+                        yourResponses: _class.responses[data.requesterID],
                         requester: data.requester,
-                        segment,
+                        activeTask,
+                        stage,
                         token: localStorage.getItem('token')
                     }
                     socket.emit("retrieveClassData", payload)
+                })
+                socket.emit("classUpdate", {
+                    activeTask,
+                    classID,
                 })
             })();
         }
         return ()=>{
             if (socket){
                 socket.off("retrieveClassData")
+                socket.off("classUpdate")
             }
         }
-    }, [socket, classID, lesson, tasks])
-    return <ClassContext.Provider value={{socket, segment, lesson, tasks, classData}}>
+    }, [socket, classID, lesson, tasks, activeTask, stage])
+
+    return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, stage}}>
         {loading ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             <Spinner className="text-2xl"/>
         </div>
         : <div className="h-screen w-full bg-muted">
-        {/* <img src="/bbburst.svg" className="h-screen object-cover opacity-50"/> */}
-        <div className="flex flex-col w-full h-screen items-center justify-center absolute top-0 left-0 z-10">
+        <div className="flex flex-col w-full h-screen items-center justify-center">
             {children}
         </div>
         </div>}

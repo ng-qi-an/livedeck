@@ -161,7 +161,7 @@ export default function Page(){
                             "id": Math.random().toString(36).substr(2, 9),
                             "lesson": lesson.id,
                             "users": [],
-                            "responses": []
+                            "responses": {}
                         }
                         const classes:any[] = await localforage.getItem("classes") || []
                         classes.push(payload)
