@@ -33,9 +33,13 @@ import MCQ from "./types/MCQ";
 import ShortAnswer from "./types/ShortAnswer";
 import LongAnswer from "./types/LongAnswer";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { stripImages } from "@/lib/utils";
 
 export default function Page(){
     const router = useRouter()
+    const [name, setName] = useState<string>('')
+    const [description, setDescription] = useState<string>('')
     const [tasks, setTasks] = useState<any[]>([])
     const [errorTasks, setErrorTasks] = useState<any[]>([])
     const [selectedTask, setSelectedTask] = useState<number>(-1)
@@ -51,11 +55,11 @@ export default function Page(){
                 setSelectedTaskLoaded(true)
                 setSelectedTaskType(tasks[selectedTask].type)
             }
-        }, 0)
+        }, 100)
     }, [selectedTask])
 
     const taskTypes = {"mcq": "Multiple Choice", "short-answer": "Short Answer", "long-answer": "Long Answer", "editor": "Code Editor"}
-    return <div className="p-4 w-full h-full flex items-center">
+    return <div className="p-4 w-full h-screen flex items-center">
         <div className="h-full min-w-[300px] max-w-[300px] border-r border-neutral-200 pl-2 pr-4 py-8 flex flex-col">
             <div className="flex items-center mb-3">
                 <Button className="px-0 min-w-[30px] h-[30px] mr-1" variant={"ghost"} onClick={()=> router.push('/main')}>
@@ -64,29 +68,11 @@ export default function Page(){
                 <h1 className="text-2xl font-semibold">Create Lesson</h1>
             </div>            
             <img src="/noactive.png" className="w-full h-[150px] object-cover border rounded-lg border-neutral-300"/>
-            <form className="flex flex-col mt-6" onSubmit={async(e)=>{
-                e.preventDefault()
-                const formData = new FormData(e.target as HTMLFormElement)
-                const payload = {
-                    "name": formData.get('name'),
-                    "description": formData.get('description'),
-                    "tasks": tasks
-                }
-                console.log(payload)
-                const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/create`, {
-                    headers: {"Authorization": `Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json'},
-                    method: "post",
-                    body: JSON.stringify(payload)
-                })
-                const data = await r.json()
-                if (data.status == "OK"){
-                    router.push('/main')
-                }
-            }}>
+            <div className="flex flex-col mt-6">
                 <Label className="mb-2">Lesson Name</Label>
-                <Input placeholder="Lorem Ipsum" name="name" required/>
+                <Input value={name} onChange={(e)=> setName(e.target.value)} placeholder="Lorem Ipsum" name="name" required/>
                 <Label className="mb-2 mt-3">Lesson Description</Label>
-                <Textarea placeholder="A very cool lesson..." name="description" required/>
+                <Textarea value={description} onChange={(e)=> setDescription(e.target.value)} placeholder="A very cool lesson..." name="description" required/>
                 <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
                     <AccordionItem value="item-1">
                         <AccordionTrigger>Tasks</AccordionTrigger>
@@ -152,6 +138,17 @@ export default function Page(){
                     </AccordionItem>
                 </Accordion>
                 <Button type="submit" className="mt-3" onClick={()=>{
+                    if (name == ''){
+                        toast.error("Lesson name is required")
+                        return
+                    } else if (description == ''){
+                        toast.error("Lesson description is required")
+                        return
+                    } else if (tasks.length == 0){
+                        toast.error("At least one task is required")
+                        return
+                    }
+
                     setErrorTasks([])
                     var copyErrorTasks:any[] = []
                     tasks.map((task:any)=>{
@@ -190,14 +187,43 @@ export default function Page(){
                                 }
                             }
                         }
-                        copyErrorTasks = [...copyErrorTasks, errorPayload]
+                        //@ts-ignore
+                        if (errorPayload.id) {
+                            copyErrorTasks = [...copyErrorTasks, errorPayload]
+                        }
                     })
                     console.log(copyErrorTasks)
                     setErrorTasks(copyErrorTasks)
+                    if (copyErrorTasks.length > 0){
+                        return
+                    }
+
+                    (async()=>{
+                        const copyTasks = [...tasks]
+                        for (const task of copyTasks){
+                            if (task.type == 'editor'){
+                                task.files = stripImages(task.files)
+                            }
+                        }
+                        const payload = {
+                            "name": name,
+                            "description": description,
+                            "tasks": copyTasks
+                        }
+                        const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/create`, {
+                            headers: {"Authorization": `Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json'},
+                            method: "post",
+                            body: JSON.stringify(payload)
+                        })
+                        const data = await r.json()
+                        if (data.status == "OK"){
+                            router.push('/main')
+                        }
+                    })();
                 }}>
                     Create
                 </Button>
-            </form>
+            </div>
         </div>
         {tasks[selectedTask] && selectedTaskLoaded && <div className="w-full h-full pt-8 px-4 flex overflow-auto">
             {selectedTaskType === 'editor' ? 

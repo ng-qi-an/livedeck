@@ -7,29 +7,42 @@ import Editor from "@/components/Editor";
 import { Button } from "@/components/ui/button";
 import Icon from "@/components/ui/Icon";
 import TaskHeader from "./TaskHeader";
+import { presets } from "@/lib/presets";
   
 export default function CodeEditor({selectedTask, setSelectedTask, tasks, setTasks}:{selectedTask:number, setSelectedTask: any, tasks: any[], setTasks: any}){
-    const [selectedTaskInstructions, setSelectedTaskInstructions] = useState<string | null>(null)
-    const [selectedTaskFiles, setSelectedTaskFiles] = useState<any | null>(null)
-    const [showInstructionPanel, setShowInstructionPanel] = useState<boolean>(true)
+    const [selectedTaskFiles, setSelectedTaskFiles] = useState<any | null>({});
+    const [preset, setPreset] = useState<keyof typeof presets | null>(null)
 
     useEffect(()=>{
-        setSelectedTaskInstructions(tasks[selectedTask].instructions || '')
-        setSelectedTaskFiles(tasks[selectedTask].files || {})
+        if (!tasks[selectedTask].files){
+            setSelectedTaskFiles(presets[tasks[selectedTask].preset as keyof typeof presets || "static"].files)
+        } else {
+            setSelectedTaskFiles(tasks[selectedTask].files)
+        }
+        setPreset(tasks[selectedTask].preset || 'static')
     }, [])
+    useEffect(()=>{
+        if (preset){
+            const copytasks = [...tasks]
+            copytasks[selectedTask].preset = preset
+            setTasks(copytasks)
+        }
+    }, [preset])
     return <>
-        <div className="w-full flex flex-col h-full">
-            <div className="w-full flex items-center pb-2 border-b border-neutral-200">
+        <div className="w-full flex flex-col h-full max-h-full">
+            <div className="w-full flex items-center pb-2 border-b border-neutral-200 mb-2">
                 <TaskHeader setSelectedTask={setSelectedTask} selectedTask={selectedTask} tasks={tasks} setTasks={setTasks}/>
-                <Button size={'icon'} variant={showInstructionPanel ? 'secondary' : 'outline'} className="h-[32px] min-w-[32px] max-w-[32px] ml-2" onClick={()=> setShowInstructionPanel(!showInstructionPanel)}><Icon icon="import_contacts" className="text-base"/></Button>
             </div>
-            {selectedTaskFiles != null && <Editor files={selectedTaskFiles} options={{
-                    classes: {
-                        "sp-layout": "mt-4",
-                        "sp-wrapper": "",
-                    },
-                }} 
-                template="static"
+            <div className="h-[91%] w-full">
+            {selectedTaskFiles != null && preset != null && <Editor setFiles={(files)=>{
+                const copytasks = [...tasks]
+                copytasks[selectedTask].files = files
+                setTasks(copytasks)
+                setSelectedTaskFiles(copytasks[selectedTask].files)
+
+            }} instructionsEditable files={selectedTaskFiles}
+                //@ts-ignore
+                template={presets[preset].template}
                 onFilesChange={(files: any)=>{
                     console.log("FilesChange", {files})
                     const copytasks = [...tasks]
@@ -37,19 +50,7 @@ export default function CodeEditor({selectedTask, setSelectedTask, tasks, setTas
                     setTasks(copytasks)
                 }}
             />}
-        </div>
-        {showInstructionPanel && selectedTaskInstructions != null && <div className="min-w-[400px] max-w-[400px] pl-4 ml-4 border-l border-neutral-200">
-            <div className="h-[41px] flex items-center border-b pb-2 border-neutral-200">
-                <h2 className="text-lg font-semibold">Instructions</h2>
-                <div className="flex-1"/>
-                <Button size={'icon'} variant={'outline'} className="h-[30px] w-[30px]" onClick={()=> setShowInstructionPanel(false)}><Icon icon="close" className="text-base"/></Button>
             </div>
-            <Tiptap className="h-[85vh] mt-4" content={selectedTaskInstructions} onChange={({editor}:{editor:EditorProps})=>{
-                setSelectedTaskInstructions(editor.getHTML())
-                const copytasks = [...tasks]
-                copytasks[selectedTask].instructions = editor.getHTML()
-                setTasks(copytasks)
-            }}/>
-        </div>}
+        </div>
     </>
 }

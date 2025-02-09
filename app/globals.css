@@ -140,6 +140,13 @@ font-variation-settings:
   margin: 0;
 }
 
+.sp-wrapper.light {
+  --sp-font-body: Inter, Inter Fallback;
+  --sp-layout-height: 100%;
+}
+
+
+
 
 @layer base {
   * {

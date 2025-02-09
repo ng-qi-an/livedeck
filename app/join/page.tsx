@@ -1,4 +1,8 @@
 'use client';
+import EditorClient from "@/components/classUI/client/EditorClient";
+import LongAnswerClient from "@/components/classUI/client/LongAnswerClient";
+import MCQClient from "@/components/classUI/client/MCQClient";
+import ShortAnswerClient from "@/components/classUI/client/ShortAnswerClient";
 import NotFound from "@/components/classUI/NotFound";
 import Start from "@/components/classUI/Start";
 import { ClassContext } from "@/components/providers";
@@ -14,11 +18,12 @@ export default function Join(){
 
     // Class states
     const [activeTask, setActiveTask] = useState("")
+    const [taskData, setTaskData] = useState<any>(null)
     const [stage, setStage] = useState<null | number>(null)
     const [lesson, setLesson] = useState<any>(null)
     const [tasks, setTasks] = useState<any>([])
     const [classID, setClassID] = useState("")
-    const [responses, setResponses] = useState([])
+    const [response, setResponse] = useState(null)
     
     // Use this one for events related to joining a class
     useEffect(()=>{
@@ -42,14 +47,23 @@ export default function Join(){
                         description: data.data.description
                     })
                     setTasks(data.data.tasks)
+                    setTaskData(data.data.tasks.find((x:any)=> x.id == data.data.activeTask))
                     setClassID(data.data.id)
-                    setResponses(data.data.yourResponses)
-
+                    if (activeTask != 'start' && activeTask != 'end' && data.data.tasks.find((x:any)=> x.id == data.data.activeTask).type != 'editor'){
+                        console.log("Getting Response...")
+                        _socket.emit("getResponse", {token: localStorage.getItem("token"), task: data.data.activeTask})
+                    }
                     console.log("[SOCKET] Active class found", data.data)
                     setLoading(false)
                 } else {
                     console.log("[SOCKET] No active class found")
                     console.log(data)
+                }
+            })
+            _socket.on("getResponse", (data)=>{
+                console.log("Got response", data)
+                if (data.status == "OK"){
+                    setResponse(data.response)
                 }
             })
             _socket.on("classEnd", (data:any)=>{
@@ -63,6 +77,7 @@ export default function Join(){
                 socket.off("connect")
                 socket.off("getActiveClass")
                 socket.off("classStart")
+                socket.off("getResponse")
                 socket.off("classEnd")
             }
         }
@@ -73,8 +88,14 @@ export default function Join(){
         if (socket && classID){
             socket.on("classUpdated", (data:any)=>{
                 if (data.classID == classID){
+                    if (activeTask != 'start' && activeTask != 'end' && tasks.find((x:any)=> x.id == data.activeTask).type != 'editor'){
+                        console.log("Getting Response...")
+                        socket.emit("getResponse", {token: localStorage.getItem("token"), task: data.activeTask})
+                    }
+                    setTaskData(tasks.find((x:any)=> x.id == data.activeTask))
                     setActiveTask(data.activeTask)
                     setStage(data.stage)
+                    console.log("classUpdate", data)
                 } else {
                     console.log(`[INFO] This client isn't connected to the same class. Client: ${classID}; Host: ${data.classID}`)
                 }
@@ -85,7 +106,13 @@ export default function Join(){
                 socket.off("classUpdated")
             }
         }
-    }, [classID, socket])
+    }, [classID, socket, tasks])
+
+    useEffect(()=>{
+        if (!activeTask){
+            setResponse(null)
+        }
+    }, [activeTask])
     return <ClassContext.Provider value={{}}>
         {(loading || ended) ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             {loading ? <Spinner className="text-2xl"/> : <>
@@ -93,12 +120,20 @@ export default function Join(){
                 <p className="text-center max-w-[500px] mt-2">The current class has ended. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
             </>}
         </div>
-        : <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classID, responses, setResponses}}>
-            <div className="flex flex-col w-full h-screen items-center justify-center">
+        : <ClassContext.Provider value={{socket, activeTask, lesson, tasks, taskData, classID, stage, response, setResponse}}>
+            <div className="flex flex-col w-full h-screen items-center justify-center bg-muted">
                 {activeTask == 'start' ? 
                     <Start/>
-                :
+                : !taskData ?
                     <NotFound taskName={activeTask} stage={stage}/>
+                : taskData.type == "editor" ?
+                    <EditorClient/>
+                : taskData.type == "mcq" ? 
+                    <MCQClient/>
+                : taskData.type == "short-answer" ?
+                    <ShortAnswerClient/>
+                : taskData.type == "long-answer" &&
+                    <LongAnswerClient/>
                 }
             </div>
         </ClassContext.Provider>}

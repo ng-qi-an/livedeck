@@ -1,28 +1,69 @@
-import { Sandpack, SandpackCodeEditor, SandpackConsole, SandpackLayout, SandpackPreview, SandpackProvider, SandpackProviderProps, SandpackStack, useActiveCode, useSandpack } from "@codesandbox/sandpack-react";
+import { SandpackConsole, SandpackLayout, SandpackPreview, SandpackProvider, SandpackProviderProps, SandpackStack, useActiveCode, useSandpack } from "@codesandbox/sandpack-react";
 import { useEffect } from "react";
 //@ts-ignore
-import { SandpackFileExplorer } from 'sandpack-file-explorer';
-import FileExplorer from "./editorUI/FileExplorer";
+import { SandpackFileExplorer } from "./editorUI/sandpack-file-explorer";
+import FileTabs from "./editorUI/FileTabs";
+import SandpackEditor from "./editorUI/SandpackEditor";
+import { stripImages } from "@/lib/utils";
+import { Button } from "./ui/button";
+import SubmitBox from "./editorUI/SubmitBox";
 
 type EditorProps = {
   onFilesChange?: any,
+  instructionsEditable?: boolean,
+  readOnly?: boolean,
+  showSubmit?: boolean,
+  onSubmit?: (files:any) => void,
+  setFiles: (files: any) => void
 }
 
-export default function Editor(props:SandpackProviderProps & EditorProps){  
+export default function Editor(props:SandpackProviderProps & EditorProps){ 
+  useEffect(()=>{
+    if(props.files){
+      Object.keys(props.files).map(async(file:any)=>{
+        //@ts-ignore
+        const content = props.files![file].code
+        //@ts-ignore
+        if (props.files![file].image == true && content === ".imagePlaceholder"){
+            //@ts-ignore
+            const r = await fetch(`${process.env.NEXT_PUBLIC_API}/images/${props.files![file].imageID}`, {headers: {Authorization: `Bearer ${localStorage.getItem('token')}`}, method: 'GET'})
+            const buffer = await r.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            console.log("Image bytes", bytes)
+            //@ts-ignore
+            props.setFiles({...props.files, [file]: {...props.files![file], code: bytes}})
+        }
+      })
+    }
+  }, [props.files]) 
   return (
     <SandpackProvider
       {...props}
+      options={{
+        experimental_enableServiceWorker: true,
+        ...props.options
+      }}
+      style={{background: 'transparent', height: '100%'}}
       
     >
-      <SandpackLayout className="bg-transparent">
-        <FileExplorer/>
-        <SandpackFileExplorer />
+      <SandpackLayout  className="bg-transparent" style={{background: 'transparent', gap: 0, border: 'none', height: '100%'}}>
+        <SandpackFileExplorer readOnly={props.readOnly!} setFiles={props.setFiles} />
         <CodeChangeReporter onFilesChange={props.onFilesChange} />
-        <SandpackCodeEditor style={{height: '85vh'}} className="h-full" closableTabs showTabs />
-        <SandpackStack style={{height: '85vh'}}>
-          <SandpackPreview style={{height: '65vh'}} showNavigator showOpenInCodeSandbox={false} />
-          <SandpackConsole style={{height: '20vh'}}/>
+        <SandpackStack style={{height: '100%', background: 'transparent'}}>
+          <div className="flex flex-col rounded-md overflow-hidden h-full border">
+            <FileTabs/>
+            <SandpackEditor readOnly={props.readOnly} instructionsEditable={props.instructionsEditable}/>
+          </div>
         </SandpackStack>
+        <div className="flex flex-col min-w-[30%] max-w-[30%]">
+          <SandpackStack style={{height: '100%', background: 'transparent'}} className="ml-2">
+            <div className="flex flex-col rounded-md overflow-hidden h-full border">
+              <SandpackPreview style={{height: '100%'}} showNavigator showOpenInCodeSandbox={false} />
+              <SandpackConsole style={{maxHeight: '200px'}} className="border-t" />
+            </div>
+          </SandpackStack>
+          {props.showSubmit && <SubmitBox readOnly={props.readOnly!} onSubmit={props.onSubmit!}/>}
+        </div>
       </SandpackLayout>
     </SandpackProvider>
   )  

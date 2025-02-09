@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import Icon from "@/components/ui/Icon";
 import { Textarea } from "@/components/ui/textarea";
 import localforage from "localforage"
+import { stripImages } from "@/lib/utils";
 
 export default function Page(){
     const { id } = useParams()
@@ -126,11 +127,17 @@ export default function Page(){
                     if (copyErrorTasks.length > 0) return
                     
                     const formData = new FormData(e.target as HTMLFormElement)
+                    const copyTasks = [...tasks]
+                    for (const task of copyTasks){
+                        if (task.type == 'editor'){
+                            task.files = stripImages(task.files)
+                        }
+                    }
                     const payload = {
                         "id": lesson.id,
                         "name": formData.get('name'),
                         "description": formData.get('description'),
-                        "tasks": tasks
+                        "tasks": copyTasks
                     }
                     console.log(payload)
                     const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/edit`, {

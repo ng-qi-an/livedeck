@@ -6,6 +6,8 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import { MainContext } from "./providers";
 import { useState } from "react";
 import { io, Socket } from "socket.io-client";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/sonner";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -60,8 +62,11 @@ export default function RootLayout({
       >
         <MainContext.Provider value={{socket, setSocket}}>
           <GoogleOAuthProvider clientId="1019975290669-rlf4su0uh521dlgp9fvsqgm01lin5rus.apps.googleusercontent.com">
-            {children}
+            <TooltipProvider>
+              {children}
+            </TooltipProvider>
           </GoogleOAuthProvider>
+          <Toaster richColors theme={"light"}/>
         </MainContext.Provider>
       </body>
     </html>

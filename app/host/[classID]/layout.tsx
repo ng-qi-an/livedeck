@@ -14,7 +14,12 @@ export default function Layout({children}:{children: any}){
     const [lesson, setLesson] = useState<any>(null)
     const [tasks, setTasks] = useState<any>([])
     const [stage, setStage] = useState(0)
-    const { classID, activeTask } = useParams()
+    const [time, setTime] = useState(-1)
+    const [users, setUsers] = useState<any>([])
+    const [responses, setResponses] = useState<any>({})
+    const [taskData, setTaskData] = useState<any>(null)
+    const [timerInterval, setTimerInterval] = useState<any>(null)
+    const { classID, activeTask } : {classID: string, activeTask: string} = useParams()
     const router = useRouter()
     useEffect(()=>{
         (async()=>{
@@ -25,6 +30,8 @@ export default function Layout({children}:{children: any}){
                 const classes:any[] | null = await localforage.getItem("classes")
                 const _class = classes!.find((x: any)=> x.id == classID)
                 setClassData(_class)
+                setResponses(_class.responses)
+                setUsers(_class.users)
                 const _socket = io(process.env.NEXT_PUBLIC_API)
                 _socket.on("connect", async() => {
                     console.log("[SOCKET] Connected")
@@ -69,17 +76,48 @@ export default function Layout({children}:{children: any}){
                         name: lesson.name,
                         description: lesson.description,
                         tasks,
-                        yourResponses: _class.responses[data.requesterID],
                         requester: data.requester,
                         activeTask,
                         stage,
                         token: localStorage.getItem('token')
                     }
+                    if (!_class.users.find((x:any)=> x.id == data.requesterID)){
+                        setUsers((x:any)=> [...x, {
+                            name: data.requesterName,
+                            id: data.requesterID
+                        }])
+                        _class.users.push({
+                            name: data.requesterName,
+                            id: data.requesterID
+                        })
+                    }
+                    classes![classes!.indexOf(_class)] = _class
+                    await localforage.setItem("classes", classes)
                     socket.emit("retrieveClassData", payload)
                 })
+                
                 socket.emit("classUpdate", {
                     activeTask,
                     classID,
+                    stage,
+                })
+                socket.on("submitResponse", (data: any)=>{
+                    const copyResponses = {...responses}
+                    if (!copyResponses[data.task]){
+                        copyResponses[data.task] = {}
+                    }
+                    copyResponses[data.task][data.requesterID] = data.response
+                    updateResponses(copyResponses)
+                    console.log("[SOCKET] Submitted response", data)
+                    socket.emit("submitResponse", {token: localStorage.getItem('token'), requester: data.requester})
+                })
+                socket.on("getClientResponse", (data: any)=>{
+                    console.log("[SOCKET] Getting response", data)
+                    const copyResponses = {...responses}
+                    if (!copyResponses[data.task]){
+                        copyResponses[data.task] = {}
+                    }
+                    return socket.emit("getClientResponse", {token: localStorage.getItem('token'), requester: data.requester, response: copyResponses[data.task][data.requesterID]})
                 })
             })();
         }
@@ -87,11 +125,68 @@ export default function Layout({children}:{children: any}){
             if (socket){
                 socket.off("retrieveClassData")
                 socket.off("classUpdate")
+                socket.off('submitResponse')
+                socket.off("getClientResponse")
             }
         }
     }, [socket, classID, lesson, tasks, activeTask, stage])
 
-    return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, stage}}>
+    async function updateResponses(newResponses:any){
+        setResponses(newResponses)
+        const classes:any[] | null = await localforage.getItem("classes")
+        const _class = classes!.find((x: any)=> x.id == classID)
+        classes![classes!.indexOf(_class)] = {
+            ..._class,
+            responses: newResponses
+        }
+        await localforage.setItem("classes", classes)
+    }
+
+    useEffect(()=>{
+        if (activeTask && tasks && tasks.length > 0){
+            setTaskData(tasks.find((x: any)=> x.id == activeTask))
+            if (!responses[activeTask]){
+                setStage(1)
+            } else {
+                if (Object.keys(responses[activeTask]).length < 1){
+                    setStage(1)
+                } else {
+                    setStage(0)
+                }
+            }
+        }
+    }, [tasks, activeTask])
+
+    
+    useEffect(()=>{
+        if (activeTask == "start" || activeTask == "end"){
+            return
+        }
+        if (taskData && taskData.timeLimit) {
+            if (stage == 1){
+                setTime(Number(taskData.timeLimit))
+                if (timerInterval){
+                    clearInterval(timerInterval)
+                }
+                setTimerInterval(setInterval(()=>{
+                    setTime((x:number)=> x - 1)
+                }, 1000))
+            } else if (stage <= 2){
+                if (timerInterval){
+                    clearInterval(timerInterval)
+                }
+            }
+        }
+    }, [stage, tasks, taskData, activeTask])
+
+    useEffect(()=>{
+        if (time == 0){
+            clearInterval(timerInterval)
+            setStage(2)
+        }
+    }, [time])
+
+    return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, taskData, stage, setStage, time, setTime, responses, updateResponses, users}}>
         {loading ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             <Spinner className="text-2xl"/>
         </div>
