@@ -49,7 +49,7 @@ export default function Join(){
                     setTasks(data.data.tasks)
                     setTaskData(data.data.tasks.find((x:any)=> x.id == data.data.activeTask))
                     setClassID(data.data.id)
-                    if (activeTask != 'start' && activeTask != 'end' && data.data.tasks.find((x:any)=> x.id == data.data.activeTask).type != 'editor'){
+                    if (activeTask != 'start' && activeTask != 'end' && (!tasks.find((x:any)=> x.id == data.activeTask) ? true : tasks.find((x:any)=> x.id == data.activeTask).type != 'editor')){
                         console.log("Getting Response...")
                         _socket.emit("getResponse", {token: localStorage.getItem("token"), task: data.data.activeTask})
                     }
@@ -88,7 +88,7 @@ export default function Join(){
         if (socket && classID){
             socket.on("classUpdated", (data:any)=>{
                 if (data.classID == classID){
-                    if (activeTask != 'start' && activeTask != 'end' && tasks.find((x:any)=> x.id == data.activeTask).type != 'editor'){
+                    if (activeTask != 'start' && activeTask != 'end' && (!tasks.find((x:any)=> x.id == data.activeTask) ? true : tasks.find((x:any)=> x.id == data.activeTask).type != 'editor')){
                         console.log("Getting Response...")
                         socket.emit("getResponse", {token: localStorage.getItem("token"), task: data.activeTask})
                     }
