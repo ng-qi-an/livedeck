@@ -28,7 +28,7 @@ export default function Join(){
     // Use this one for events related to joining a class
     useEffect(()=>{
         (async()=>{
-            const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: `/livedeck/socket.io`})
+            const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: `/livedeck/livedeck/socket.io`})
             _socket.on("connect", async() => {
                 console.log("[SOCKET] Connected")
                 setSocket(_socket)
