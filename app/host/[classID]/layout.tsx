@@ -32,7 +32,7 @@ export default function Layout({children}:{children: any}){
                 setClassData(_class)
                 setResponses(_class.responses)
                 setUsers(_class.users)
-                const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: `/livedeck/livedeck/socket.io`, transports: ['polling']})
+                const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH})
                 _socket.on("connect", async() => {
                     console.log("[SOCKET] Connected")
                     setSocket(_socket)
