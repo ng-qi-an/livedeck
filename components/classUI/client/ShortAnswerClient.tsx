@@ -68,7 +68,7 @@ export default function ShortAnswerClient(){
                 <motion.h1 initial={{scale: 0}} animate={{scale: 1}} className="text-4xl font-bold">Look up!</motion.h1>
             </>
         : ctx.stage < 1 ? 
-            <><Spinner className="text-2xl"/></>
+            <>Waiting for host <Spinner className="text-xl mt=2"/></>
         :
             <>{ctx.stage || 'unknown'}</>
         }

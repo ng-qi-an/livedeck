@@ -73,7 +73,7 @@ export default function MCQClient(){
                 <motion.p transition={{delay: 0}}  initial={{y: 50, opacity: 0}} animate={{y: 0, opacity: 1}}  className="mt-1 text-lg">{ctx.taskData.answers.includes(ctx.taskData.options.indexOf(ctx.taskData.options.find((x:any)=> x.id == ctx.response))) ? "Keep the good work up!" : "Try better next time"}</motion.p>
             </>
         : ctx.stage < 1 ? 
-            <><Spinner className="text-2xl"/></>
+            <>Waiting for host <Spinner className="text-xl mt=2"/></>
         :
             <>{ctx.stage || 'unknown'}</>
         }

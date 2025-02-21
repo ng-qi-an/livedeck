@@ -16,6 +16,7 @@ export default function Layout({children}:{children: any}){
     const [stage, setStage] = useState(0)
     const [time, setTime] = useState(-1)
     const [users, setUsers] = useState<any>([])
+    const [activeUsers, setActiveUsers] = useState<any>({})
     const [responses, setResponses] = useState<any>({})
     const [taskData, setTaskData] = useState<any>(null)
     const [timerInterval, setTimerInterval] = useState<any>(null)
@@ -32,7 +33,7 @@ export default function Layout({children}:{children: any}){
                 setClassData(_class)
                 setResponses(_class.responses)
                 setUsers(_class.users)
-                const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH})
+                const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ['websocket']})
                 _socket.on("connect", async() => {
                     console.log("[SOCKET] Connected")
                     setSocket(_socket)
@@ -81,6 +82,12 @@ export default function Layout({children}:{children: any}){
                         stage,
                         token: localStorage.getItem('token')
                     }
+                    const copyActiveUsers = {...activeUsers}
+                    copyActiveUsers[data.requester] = {
+                        id: data.requesterID,
+                        name: data.requesterName
+                    }
+                    setActiveUsers(copyActiveUsers)
                     if (!_class.users.find((x:any)=> x.id == data.requesterID)){
                         setUsers((x:any)=> [...x, {
                             name: data.requesterName,
@@ -95,7 +102,13 @@ export default function Layout({children}:{children: any}){
                     await localforage.setItem("classes", classes)
                     socket.emit("retrieveClassData", payload)
                 })
-                
+
+                socket.on("clientDisconnect", async(data: any)=>{
+                    console.log("[SOCKET] Client disconnected", data)
+                    const copyActiveUsers = {...activeUsers}
+                    delete copyActiveUsers[data.requester]
+                    setActiveUsers(copyActiveUsers)
+                })
                 socket.emit("classUpdate", {
                     activeTask,
                     classID,
@@ -178,6 +191,14 @@ export default function Layout({children}:{children: any}){
             }
         }
     }, [stage, tasks, taskData, activeTask])
+
+    useEffect(()=>{
+        console.log(Object.keys(responses[activeTask] || []).length)
+        console.log(Object.keys(activeUsers).length)
+        if (stage == 1 && time != 0 && Object.keys(activeUsers).length > 0 && Object.keys(responses[activeTask] || []).length >= Object.keys(activeUsers).length){
+            setStage(2)
+        }
+    }, [responses, activeUsers, time, activeTask, stage])
 
     useEffect(()=>{
         if (time == 0){

@@ -15,6 +15,7 @@ export default function Join(){
     // Visual states
     const [loading, setLoading] = useState(true)
     const [ended, setEnded] = useState(false)
+    const [noActive, setNoActive] = useState(false)
 
     // Class states
     const [activeTask, setActiveTask] = useState("")
@@ -28,7 +29,7 @@ export default function Join(){
     // Use this one for events related to joining a class
     useEffect(()=>{
         (async()=>{
-            const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: process.env.NEXT_PUBLIC_SOCKET_PATH})
+            const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ['websocket']})
             _socket.on("connect", async() => {
                 console.log("[SOCKET] Connected")
                 setSocket(_socket)
@@ -57,7 +58,7 @@ export default function Join(){
                     setLoading(false)
                 } else {
                     console.log("[SOCKET] No active class found")
-                    console.log(data)
+                    setNoActive(true)
                 }
             })
             _socket.on("getResponse", (data)=>{
@@ -114,10 +115,14 @@ export default function Join(){
         }
     }, [activeTask])
     return <ClassContext.Provider value={{}}>
-        {(loading || ended) ? <div className="h-screen w-screen flex flex-col justify-center items-center">
-            {loading ? <Spinner className="text-2xl"/> : <>
+        {(loading || ended || noActive) ? <div className="h-screen w-screen flex flex-col justify-center items-center">
+            {loading ? <Spinner className="text-2xl"/> : ended ? <>
                 <h2 className="text-2xl font-bold">Class Ended</h2>
                 <p className="text-center max-w-[500px] mt-2">The current class has ended. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
+            </>
+            : noActive && <>
+                <h2 className="text-2xl font-bold">No Active Class</h2>
+                <p className="text-center max-w-[500px] mt-2">There is no active class at the moment. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
             </>}
         </div>
         : <ClassContext.Provider value={{socket, activeTask, lesson, tasks, taskData, classID, stage, response, setResponse}}>

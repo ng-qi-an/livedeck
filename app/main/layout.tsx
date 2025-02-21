@@ -4,6 +4,7 @@ import Icon from "@/components/ui/Icon";
 import { usePathname, useRouter } from "next/navigation";
 import path from "path";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
   
 export default function MainLayout({children}:{children: any}){
     const pathname = usePathname()
@@ -29,11 +30,19 @@ export default function MainLayout({children}:{children: any}){
     useEffect(()=>{
         (async()=>{
             const r = await fetch(`${process.env.NEXT_PUBLIC_API}/verify`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
-            const data = await r.json()
-            if (data.status != 'OK'){
-                router.replace('/auth')
-            } else {
-                setLoaded(true)
+            try {
+                const data = await r.json()
+                if (data.status != 'OK'){
+                    router.replace('/auth')
+                } else {
+                    if (data.data.rank < 2){
+                        router.replace('/join')
+                    } else {
+                        setLoaded(true)
+                    }
+                }
+            } catch (e) {
+                toast.error(`An error occured: ${e}`)
             }
         })();
     }, [])
