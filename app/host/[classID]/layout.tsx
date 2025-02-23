@@ -35,7 +35,7 @@ export default function Layout({children}:{children: any}){
                 setClassData(_class)
                 setResponses(_class.responses)
                 setUsers(_class.users)
-                const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ['websocket']})
+                const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ["websocket"]})
                 _socket.on("connect", async() => {
                     console.log("[SOCKET] Connected")
                     setSocket(_socket)
