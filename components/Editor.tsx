@@ -7,6 +7,7 @@ import SandpackEditor from "./editorUI/SandpackEditor";
 import { stripImages } from "@/lib/utils";
 import { Button } from "./ui/button";
 import SubmitBox from "./editorUI/SubmitBox";
+import { presets } from "@/lib/presets";
 
 type EditorProps = {
   onFilesChange?: any,
@@ -73,7 +74,14 @@ function CodeChangeReporter({onFilesChange}:{onFilesChange: any}){
   const { sandpack } = useSandpack()
   const { files } = sandpack;
   useEffect(()=>{
-    onFilesChange(files)
+    const copyFiles = {...files}
+    try {
+      JSON.parse(copyFiles['/package.json'].code)
+    } catch (e) {
+      console.log("Invalid package.json, repairing!")
+      copyFiles['/package.json'].code = presets['static']['files']['/package.json'].code
+    }
+    onFilesChange(copyFiles)
   }, [files])
   return <></>
 }

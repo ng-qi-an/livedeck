@@ -4,7 +4,7 @@ export const presets = {
         template: 'static',
         files: {
             "/Instructions": {
-                code: ""
+                code: "",
             },
             "/index.html": {
                 code: 
@@ -19,7 +19,16 @@ export const presets = {
         <h1>Hello world</h1>
     </body>
 </html>`,
-            }
+            },
+            "/package.json": {
+                code: `{
+    "dependencies": {},
+    "main": "/index.html",
+    "devDependencies": {}
+}
+                `,
+            },
+            "/styles.css": ``
         }
     }
 }

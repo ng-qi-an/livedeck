@@ -15,6 +15,7 @@ export default function CodeEditor({selectedTask, setSelectedTask, tasks, setTas
 
     useEffect(()=>{
         if (!tasks[selectedTask].files){
+            console.log("Preset files", presets[tasks[selectedTask].preset as keyof typeof presets || "static"].files)
             setSelectedTaskFiles(presets[tasks[selectedTask].preset as keyof typeof presets || "static"].files)
         } else {
             setSelectedTaskFiles(tasks[selectedTask].files)
