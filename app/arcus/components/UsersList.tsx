@@ -1,0 +1,23 @@
+import { ClassContext } from "@/components/providers"
+import { Button } from "@/components/ui/button"
+import Icon from "@/components/ui/Icon"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { AnimatePresence, motion } from "motion/react"
+import { useContext, useEffect, useState } from "react"
+
+export default function UsersList(){
+    const ctx = useContext<any>(ClassContext)
+    return <AnimatePresence>
+        {ctx.socket && <motion.div key={"usersList"} initial={{x: 50, scale: 0.9}} animate={{x: 0, scale: 1}} exit={{x: 300, scale: 0.7}}  className="fixed right-4 top-0 h-screen w-[230px] flex flex-col justify-center items-end z-30">
+                <AnimatePresence>
+                    {ctx.users.map((user:any)=> {
+                        const isActive = Object.values(ctx.activeUsers).includes(user.id)
+                        return <div className={`${ctx.showUsersList ? `w-full border ${isActive ? 'opacity-100 bg-neutral-900/50' : "opacity-70 bg-background"} px-3 rounded-lg` : "w-[50px] px-2 border-transparent bg-transparent justify-center"} flex items-center gap-2 my-1 transition-all duration-500 ease-out min-h-[48px] max-h-[48px]`}>
+                                <img src={user.avatar} className={`${ctx.showUsersList ? "min-h-[30px] max-h-[30px] min-w-[30px] border-transparent ml-0" : "min-h-[25px] max-h-[25px] min-w-[25px] hover:min-h-[30px] hover:max-h-[30px] hover:min-w-[30px] ml-5"} border transition-all duration-500 ease-out rounded-full ${isActive ? 'opacity-100' : 'opacity-70 grayscale'}`}/>
+                                <p className={`text-sm ml-1 line-clamp-1 text-nowrap w-full ${ctx.showUsersList ? (isActive ? 'opacity-100' : 'opacity-70') : "opacity-0"} transition-all duration-500 ease-out`}>{user.name}</p>
+                            </div>
+                    })}
+                </AnimatePresence>
+        </motion.div>}
+    </AnimatePresence>
+}

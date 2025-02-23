@@ -121,8 +121,8 @@ export default function Join(){
                 <p className="text-center max-w-[500px] mt-2">The current class has ended. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
             </>
             : noActive && <>
-                <h2 className="text-2xl font-bold">No Active Class</h2>
-                <p className="text-center max-w-[500px] mt-2">There is no active class at the moment. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
+                <h2 className="text-2xl font-bold">No classes found</h2>
+                <p className="text-center max-w-[500px] mt-2">The class isn't ready yet. You'll join automatically once it starts.</p>
             </>}
         </div>
         : <ClassContext.Provider value={{socket, activeTask, lesson, tasks, taskData, classID, stage, response, setResponse}}>

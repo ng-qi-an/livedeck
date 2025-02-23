@@ -17,9 +17,11 @@ export default function Layout({children}:{children: any}){
     const [time, setTime] = useState(-1)
     const [users, setUsers] = useState<any>([])
     const [activeUsers, setActiveUsers] = useState<any>({})
+    const [activeArcus, setActiveArcus] = useState<any>({})
     const [responses, setResponses] = useState<any>({})
     const [taskData, setTaskData] = useState<any>(null)
     const [timerInterval, setTimerInterval] = useState<any>(null)
+    const [checkedResponses, setCheckedResponses] = useState<any>(false)
     const { classID, activeTask } : {classID: string, activeTask: string} = useParams()
     const router = useRouter()
     useEffect(()=>{
@@ -80,69 +82,123 @@ export default function Layout({children}:{children: any}){
                         requester: data.requester,
                         activeTask,
                         stage,
+                        activeArcus: null,
+                        activeUsers: null,
+                        responses: null,
+                        users: null,
                         token: localStorage.getItem('token')
                     }
-                    const copyActiveUsers = {...activeUsers}
-                    copyActiveUsers[data.requester] = {
-                        id: data.requesterID,
-                        name: data.requesterName
-                    }
-                    setActiveUsers(copyActiveUsers)
-                    if (!_class.users.find((x:any)=> x.id == data.requesterID)){
-                        setUsers((x:any)=> [...x, {
+                    if (data.rank < 2){
+                        const copyActiveUsers = {...activeUsers}
+                        copyActiveUsers[data.requester] = data.requesterID
+                        setActiveUsers(copyActiveUsers)
+                        if (!_class.users.find((x:any)=> x.id == data.requesterID)){
+                            setUsers((x:any)=> [...x, {
+                                name: data.requesterName,
+                                id: data.requesterID,
+                                avatar: data.requesterAvatar
+                            }])
+                            _class.users.push({
+                                name: data.requesterName,
+                                id: data.requesterID,
+                                avatar: data.requesterAvatar
+                            })
+                        }
+                        classes![classes!.indexOf(_class)] = _class
+                        await localforage.setItem("classes", classes)
+                    } else if (data.rank == 2){
+                        const copyActiveArcus = {...activeArcus}
+                        copyActiveArcus[data.requester] = {
+                            id: data.requesterID,
                             name: data.requesterName,
-                            id: data.requesterID
-                        }])
-                        _class.users.push({
-                            name: data.requesterName,
-                            id: data.requesterID
-                        })
-                    }
-                    classes![classes!.indexOf(_class)] = _class
-                    await localforage.setItem("classes", classes)
-                    socket.emit("retrieveClassData", payload)
-                })
+                            avatar: data.requesterAvatar
+                        }
+                        setActiveArcus(copyActiveArcus)
+                        payload.activeArcus = copyActiveArcus
+                        payload.activeUsers = activeUsers
+                        payload.responses = responses
+                        payload.users = users
 
-                socket.on("clientDisconnect", async(data: any)=>{
-                    console.log("[SOCKET] Client disconnected", data)
-                    const copyActiveUsers = {...activeUsers}
-                    delete copyActiveUsers[data.requester]
-                    setActiveUsers(copyActiveUsers)
-                })
-                socket.emit("classUpdate", {
-                    activeTask,
-                    classID,
-                    stage,
-                })
-                socket.on("submitResponse", (data: any)=>{
-                    const copyResponses = {...responses}
-                    if (!copyResponses[data.task]){
-                        copyResponses[data.task] = {}
+
                     }
-                    copyResponses[data.task][data.requesterID] = data.response
-                    updateResponses(copyResponses)
-                    console.log("[SOCKET] Submitted response", data)
-                    socket.emit("submitResponse", {token: localStorage.getItem('token'), requester: data.requester})
-                })
-                socket.on("getClientResponse", (data: any)=>{
-                    console.log("[SOCKET] Getting response", data)
-                    const copyResponses = {...responses}
-                    if (!copyResponses[data.task]){
-                        copyResponses[data.task] = {}
-                    }
-                    return socket.emit("getClientResponse", {token: localStorage.getItem('token'), requester: data.requester, response: copyResponses[data.task][data.requesterID]})
+                    socket.emit("retrieveClassData", payload)
                 })
             })();
         }
         return ()=>{
             if (socket){
                 socket.off("retrieveClassData")
-                socket.off("classUpdate")
-                socket.off('submitResponse')
-                socket.off("getClientResponse")
             }
         }
-    }, [socket, classID, lesson, tasks, activeTask, stage])
+    }, [socket, lesson, tasks, activeTask, stage, activeUsers, activeArcus, responses, users])
+
+    useEffect(()=>{
+        if (socket){
+            socket.on("clientDisconnect", async(data: any)=>{
+                console.log("[SOCKET] Client disconnected", data)
+                const copyActiveUsers = {...activeUsers}
+                const copyActiveArcus = {...activeArcus}
+                if (copyActiveUsers[data.sid]){
+                    delete copyActiveUsers[data.sid]
+                    setActiveUsers(copyActiveUsers)
+                } else if (copyActiveArcus[data.sid]){
+                    delete copyActiveArcus[data.sid]
+                    setActiveArcus(copyActiveArcus)
+                }
+            })
+            socket.on("submitResponse", (data: any)=>{
+                const copyResponses = {...responses}
+                if (!copyResponses[data.task]){
+                    copyResponses[data.task] = {}
+                }
+                copyResponses[data.task][data.requesterID] = data.response
+                updateResponses(copyResponses)
+                console.log("[SOCKET] Submitted response", data)
+                socket.emit("submitResponse", {token: localStorage.getItem('token'), requester: data.requester})
+            })
+            socket.on("getClientResponse", (data: any)=>{
+                console.log("[SOCKET] Getting response", data)
+                const copyResponses = {...responses}
+                if (!copyResponses[data.task]){
+                    copyResponses[data.task] = {}
+                }
+                return socket.emit("getClientResponse", {token: localStorage.getItem('token'), requester: data.requester, response: copyResponses[data.task][data.requesterID]})
+            })
+            socket.on("arcusChangeTask", (data: any)=>{
+                console.log("[SOCKET] Changing task", data)
+                if (data.data.restart){
+                    const copyResponses = {...responses}
+                    copyResponses[data.data.taskID] = {}
+                    updateResponses(copyResponses)
+                }
+                router.push(`/host/${classID}/${data.data.taskID}`)
+            })
+            socket.emit("arcusClassUpdate", {classID, responses, activeArcus, activeUsers, users})
+        }
+        return ()=>{
+            if (socket){
+                socket.off("clientDisconnect")
+                socket.off("submitResponse")
+                socket.off("getClientResponse")
+                socket.off("arcusChangeTask")
+            }
+        }
+    }, [socket, activeArcus, activeUsers, responses, users])
+
+    useEffect(()=>{
+        if (socket){
+            socket.emit("classUpdate", {
+                activeTask,
+                classID,
+                stage,
+            })
+        }
+        return ()=>{
+            if (socket){
+                socket.off("classUpdate")
+            }
+        }
+    }, [socket, activeTask, stage])
 
     async function updateResponses(newResponses:any){
         setResponses(newResponses)
@@ -164,9 +220,10 @@ export default function Layout({children}:{children: any}){
                 if (Object.keys(responses[activeTask]).length < 1){
                     setStage(1)
                 } else {
-                    setStage(0)
+                    setStage(2)
                 }
             }
+            setCheckedResponses(true)
         }
     }, [tasks, activeTask])
 
@@ -193,19 +250,24 @@ export default function Layout({children}:{children: any}){
     }, [stage, tasks, taskData, activeTask])
 
     useEffect(()=>{
-        console.log(Object.keys(responses[activeTask] || []).length)
-        console.log(Object.keys(activeUsers).length)
-        if (stage == 1 && time != 0 && Object.keys(activeUsers).length > 0 && Object.keys(responses[activeTask] || []).length >= Object.keys(activeUsers).length){
+        if (checkedResponses && stage == 1 && time != 0 && Object.keys(activeUsers).length > 0 && Object.keys(responses[activeTask] || []).length >= Object.keys(activeUsers).length){
             setStage(2)
+            setCheckedResponses(false)
         }
-    }, [responses, activeUsers, time, activeTask, stage])
+    }, [responses, activeUsers, time, activeTask, stage, checkedResponses])
 
     useEffect(()=>{
         if (time == 0){
             clearInterval(timerInterval)
             setStage(2)
+            setCheckedResponses(false)
         }
     }, [time])
+    useEffect(()=>{
+        if (socket){
+            socket.emit("arcusTimeUpdate", {classID, time})
+        }
+    }, [time, socket])
 
     return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, taskData, stage, setStage, time, setTime, responses, updateResponses, users}}>
         {loading ? <div className="h-screen w-screen flex flex-col justify-center items-center">

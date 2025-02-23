@@ -11,25 +11,12 @@ export default function MCQHost(){
     const optionColors = ["bg-red-600", "bg-blue-600", "bg-amber-600", "bg-emerald-600"]
     const optionColorsTransparent = ["bg-red-600/90", "bg-blue-600/90", "bg-amber-600/90", "bg-emerald-600/90"]
 
-    // useEffect(()=>{
-    //     if (ctx.stage == -1){
-    //         if (!ctx.responses[activeTask]){
-    //             ctx.setStage(1)
-    //         } else {
-    //             if (Object.keys(ctx.responses[activeTask]).length < 1){
-    //                 ctx.setStage(1)
-    //             } else {
-    //                 ctx.setStage(0)
-    //             }
-    //         }
-    //     }
-    // }, [ctx.stage, ctx.responses])
     return <div className="flex flex-col items-center h-full w-full">
         <div className="flex-1"/>
         {ctx.stage == 0 ? 
         <>
             <h2 className="text-4xl font-bold mb-2">Restart Task?</h2>
-            <p className="text-lg opacity-70">This will delete {Object.keys(ctx.responses[activeTask]).length} responses.</p>
+            <p className="text-lg opacity-70">This will delete {Object.keys(ctx.responses[activeTask] || {}).length} responses.</p>
             <div className="flex items-center mt-4 gap-3 w-full max-w-[300px]">
                 <Button variant={'outline'} className="w-full text-base py-6" onClick={()=>{
                     const copyResponses = {...ctx.responses}
@@ -69,13 +56,13 @@ export default function MCQHost(){
             </div>
         </>
         : ctx.stage == 2 &&
-            <>
+         <>
                 <div className="w-full max-w-[1000px] flex gap-2">
                     <div className="w-full flex flex-col items-center justify-center bg-white border rounded-md">
                         <h1 className="text-2xl font-semibold">{ctx.taskData.question}</h1>
                     </div>
                     <div className="min-w-[150px] h-[65px] flex items-center justify-center bg-white border rounded-md">
-                        <h2 className="text-xl font-semibold">{Object.keys(ctx.responses[ctx.activeTask] || []).length} answers</h2>
+                        <h2 className="text-xl font-semibold">{Object.keys(ctx.responses[ctx.activeTask] || [])?.length} answers</h2>
                     </div>
                 </div>
                 <div className=" mt-4 flex gap-4 h-[280px]  px-12 items-end">

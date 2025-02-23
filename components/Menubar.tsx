@@ -1,7 +1,7 @@
 'use client';
 
 import { Input } from "@/components/ui/input";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -10,9 +10,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
+import { useContext } from "react";
+import { DashboardContext } from "./providers";
 
 export default function Menubar({title}:{title: string}){
     const router = useRouter()
+    const ctx = useContext(DashboardContext)
 
     return <div className="flex items-center w-full px-7 py-4 justify-center relative">
         <p className="text-xl font-semibold absolute left-7">{title}</p>
@@ -20,11 +23,11 @@ export default function Menubar({title}:{title: string}){
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <div className="w-10 h-10 rounded-full absolute right-7 cursor-pointer">
-                    <img src="profile.png" className="h-full w-full"/>
+                    <img src={ctx.user.avatar} className="h-full w-full rounded-full"/>
                 </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={10}>
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuLabel>{ctx.user.name}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={()=> router.push('/logout')}>Sign Out</DropdownMenuItem>
             </DropdownMenuContent>

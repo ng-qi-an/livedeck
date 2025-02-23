@@ -3,7 +3,7 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import { MainContext } from "./providers";
+import { MainContext } from "@/components/providers";
 import { useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,7 +19,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [theme, setTheme] = useState("light");
   // useEffect(()=>{
   //   const fsocket = io("http://localhost:1734")
   //   setSocket(fsocket)
@@ -56,11 +56,11 @@ export default function RootLayout({
   //   }
   // }, [])
   return (
-    <html lang="en">
+    <html lang="en" className={theme}>
       <body
         className={`${inter.className} antialiased`}
       >
-        <MainContext.Provider value={{socket, setSocket}}>
+        <MainContext.Provider value={{theme, setTheme}}>
           <GoogleOAuthProvider clientId="1019975290669-rlf4su0uh521dlgp9fvsqgm01lin5rus.apps.googleusercontent.com">
             <TooltipProvider>
               {children}
