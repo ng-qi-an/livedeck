@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Icon from "@/components/ui/Icon";
+import RestartTask from "./restartTask";
 
 export default function EditorHost(){
     const ctx = useContext<any>(ClassContext)
@@ -75,22 +76,7 @@ export default function EditorHost(){
     return <div className="flex flex-col items-center h-full w-full">
         <div className="flex-1"/>
         {ctx.stage == 0 ? 
-        <>
-            <h2 className="text-4xl font-bold mb-2">Restart Task?</h2>
-            <p className="text-lg opacity-70">This will delete {Object.keys(ctx.responses[activeTask]).length} responses.</p>
-            <div className="flex items-center mt-4 gap-3 w-full max-w-[300px]">
-                <Button variant={'outline'} className="w-full text-base py-6" onClick={()=>{
-                    const copyResponses = {...ctx.responses}
-                    copyResponses[ctx.activeTask] = {}
-                    ctx.updateResponses(copyResponses)
-                    ctx.setStage(1)
-                }}>Restart</Button>
-                <Button className="w-full text-base py-6" onClick={()=>{
-                    ctx.setStage(2)
-                }}>View Results</Button>
-            </div>
-        </>
-            
+            <RestartTask/>    
         : ctx.stage == 1 ? 
         <>
             <div className="w-full max-w-[1000px] flex gap-2">

@@ -31,7 +31,11 @@ export default function TrackUser(){
                 <p className="text-sm mb-1.5 mt-4">Correct Answers (MCQ)</p>
                 <Progress className="h-[7px] mb-1" value={(userResponses.filter((x:any)=> {
                    const task = ctx.tasks.find((y:any)=> y.id == x && y.type == 'mcq')
-                   return task.answers.includes(task.options.indexOf(task.options.find((z:any) => z.id == ctx.responses[x][userID])))
+                   if (task) {
+                    return task.answers.includes(task.options.indexOf(task.options.find((z:any) => z.id == ctx.responses[x][userID])))
+                   } else {
+                    return false
+                   }
                 }).length / ctx.tasks.filter((y:any)=> y.type == 'mcq').length) * 100} />
             </div>
         </div>

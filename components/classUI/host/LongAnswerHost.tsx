@@ -2,6 +2,7 @@ import { ClassContext } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { useParams } from "next/navigation";
 import { useContext, useEffect } from "react";
+import RestartTask from "./restartTask";
 
 export default function LongAnswerHost(){
     const ctx = useContext<any>(ClassContext)
@@ -22,22 +23,7 @@ export default function LongAnswerHost(){
     return <div className="flex flex-col items-center h-full w-full">
         <div className="flex-1"/>
         {ctx.stage == 0 ? 
-        <>
-            <h2 className="text-4xl font-bold mb-2">Restart Task?</h2>
-            <p className="text-lg opacity-70">This will delete {Object.keys(ctx.responses[activeTask]).length} responses.</p>
-            <div className="flex items-center mt-4 gap-3 w-full max-w-[300px]">
-                <Button variant={'outline'} className="w-full text-base py-6" onClick={()=>{
-                    const copyResponses = {...ctx.responses}
-                    copyResponses[ctx.activeTask] = {}
-                    ctx.updateResponses(copyResponses)
-                    ctx.setStage(1)
-                }}>Restart</Button>
-                <Button className="w-full text-base py-6" onClick={()=>{
-                    ctx.setStage(2)
-                }}>View Results</Button>
-            </div>
-        </>
-            
+            <RestartTask/>
         : ctx.stage == 1 ? 
         <>
             <div className="w-full max-w-[1000px] flex gap-2">
@@ -69,12 +55,14 @@ export default function LongAnswerHost(){
                         <h2 className="text-xl font-semibold">{Object.keys(ctx.responses[ctx.activeTask] || []).length} answers</h2>
                     </div>
                 </div>
-                <div className="mt-4 w-full max-w-[1000px] border rounded-md bg-white h-[60%] flex flex-wrap py-3 px-3">
+                <div className="mt-4 w-full max-w-[1000px] border rounded-md bg-white h-[60%] flex flex-wrap py-3 px-3 gap-2">
                     {ctx.responses[ctx.activeTask] && Object.values(ctx.responses[ctx.activeTask]).map((response: any, index: number)=> {
-                        return <div key={index} className="px-3 py-4 bg-[#E7F3F3] rounded-md h-max w-[300px]">
-                            <p className="font-semibold">{ctx.users.find((x:any)=> x.id == Object.keys(ctx.responses[ctx.activeTask])[index]) ? ctx.users.find((x:any)=> x.id == Object.keys(ctx.responses[ctx.activeTask])[index]).name : "Unknown"}</p>
-                            <p className="break-words opacity-70 font-medium">{response}</p>
-                        </div>
+                        return <>
+                            <div key={index} className="px-3 py-4 bg-[#E7F3F3] rounded-md h-max w-[300px]">
+                                <p className="font-semibold">{ctx.users.find((x:any)=> x.id == Object.keys(ctx.responses[ctx.activeTask])[index]) ? ctx.users.find((x:any)=> x.id == Object.keys(ctx.responses[ctx.activeTask])[index]).name : "Unknown"}</p>
+                                <p className="break-words opacity-70 font-medium">{response}</p>
+                            </div>
+                        </>
                     })}
                 </div>
             </>

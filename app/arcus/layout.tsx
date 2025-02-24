@@ -1,7 +1,7 @@
 "use client"
 
 
-import { useContext, useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { io, Socket } from "socket.io-client"
 import Spinner from "@/components/ui/spinner"
 import { ClassContext, MainContext } from "@/components/providers"
