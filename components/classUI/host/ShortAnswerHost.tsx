@@ -7,6 +7,8 @@ import { useContext, useEffect } from "react";
 export default function ShortAnswerHost(){
     const ctx = useContext<any>(ClassContext)
     const { activeTask }:{activeTask: string} = useParams()
+    const convertedTime = Math.floor(ctx.time / (60*60)) || Math.floor(ctx.time / 60) || ctx.time
+
     useEffect(()=>{
         if (ctx.stage == -1){
             if (!ctx.responses[activeTask]){
@@ -47,8 +49,8 @@ export default function ShortAnswerHost(){
                 </div>
                 <div className="flex flex-col gap-2">
                     <div className="min-w-[250px] h-[130px] flex flex-col items-center justify-center bg-white border rounded-md">
-                        <h2 className="text-4xl font-bold">{ctx.time}</h2>
-                        <p>seconds</p>
+                        <h2 className="text-4xl font-bold">{convertedTime}</h2>
+                        <p>{ctx.time > 60*60 ? "hours" : ctx.time > 60 ? "minutes" : "seconds"}</p>
                     </div>
                     <div className="min-w-[250px] h-[130px] flex flex-col items-center justify-center bg-white border rounded-md">
                         <h2 className="text-4xl font-bold">{Object.keys(ctx.responses[ctx.activeTask] || []).length}</h2>

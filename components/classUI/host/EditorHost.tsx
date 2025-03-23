@@ -18,6 +18,7 @@ export default function EditorHost(){
     const [previewID, setPreviewID] = useState<string | null>(null)
     const [previewFiles, setPreviewFiles] = useState<any>({})
     const [showPreview, setShowPreview] = useState<boolean>(false)
+    const convertedTime = Math.floor(ctx.time / (60*60)) || Math.floor(ctx.time / 60) || ctx.time
 
     async function updateEditors(newEditors:any){
         var storedEditors: any | null = await localforage.getItem("editors")
@@ -93,8 +94,8 @@ export default function EditorHost(){
                 </div>
                 <div className="flex flex-col gap-2">
                     <div className="min-w-[250px] h-[130px] flex flex-col items-center justify-center bg-white border rounded-md">
-                        <h2 className="text-4xl font-bold">{ctx.time}</h2>
-                        <p>seconds</p>
+                        <h2 className="text-4xl font-bold">{convertedTime}</h2>
+                        <p>{ctx.time > 60*60 ? "hours" : ctx.time > 60 ? "minutes" : "seconds"}</p>
                     </div>
                     <div className="min-w-[250px] h-[130px] flex flex-col items-center justify-center bg-white border rounded-md">
                         <h2 className="text-4xl font-bold">{Object.keys(ctx.responses[ctx.activeTask] || []).length}</h2>

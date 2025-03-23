@@ -4,10 +4,9 @@ import { useEffect } from "react";
 import { SandpackFileExplorer } from "./editorUI/sandpack-file-explorer";
 import FileTabs from "./editorUI/FileTabs";
 import SandpackEditor from "./editorUI/SandpackEditor";
-import { stripImages } from "@/lib/utils";
-import { Button } from "./ui/button";
 import SubmitBox from "./editorUI/SubmitBox";
 import { presets } from "@/lib/presets";
+import Preview from "./editorUI/Preview";
 
 type EditorProps = {
   onFilesChange?: any,
@@ -38,7 +37,8 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
       })
     }
   }, [props.files]) 
-  return (
+  return <>
+    
     <SandpackProvider
       {...props}
       theme={props.darkMode ? 'dark' : 'light'}
@@ -61,7 +61,7 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
         <div className="flex flex-col min-w-[30%] max-w-[30%]">
           <SandpackStack style={{height: '100%', background: 'transparent'}} className="ml-2 border-0">
             <div className="flex flex-col rounded-md overflow-hidden h-full border">
-              <SandpackPreview style={{height: '100%'}} showNavigator showOpenInCodeSandbox={false} />
+              <Preview />
               <SandpackConsole style={{maxHeight: '200px'}} className="border-t" />
             </div>
           </SandpackStack>
@@ -69,7 +69,7 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
         </div>
       </SandpackLayout>
     </SandpackProvider>
-  )  
+  </>
 }
 
 function CodeChangeReporter({onFilesChange}:{onFilesChange: any}){
