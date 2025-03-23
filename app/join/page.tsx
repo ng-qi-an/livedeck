@@ -29,49 +29,53 @@ export default function Join(){
     // Use this one for events related to joining a class
     useEffect(()=>{
         (async()=>{
-            const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ['websocket']})
-            _socket.on("connect", async() => {
-                console.log("[SOCKET] Connected")
-                setSocket(_socket)
-                _socket.emit("getActiveClass", {token: localStorage.getItem("token")})
-                
-            })
-            _socket.on("classStart", (data: any)=>{
-                _socket.emit("getActiveClass", {token: localStorage.getItem("token")})
-            })
-            _socket.on("getActiveClass", (data: any)=>{
-                if (data.status == 'OK'){
-                    setActiveTask(data.data.activeTask)
-                    setStage(data.data.stage)
-                    setLesson({
-                        name: data.data.name,
-                        description: data.data.description
-                    })
-                    setTasks(data.data.tasks)
-                    setTaskData(data.data.tasks.find((x:any)=> x.id == data.data.activeTask))
-                    setClassID(data.data.id)
-                    if (activeTask != 'start' && activeTask != 'end' && (!tasks.find((x:any)=> x.id == data.activeTask) ? true : tasks.find((x:any)=> x.id == data.activeTask).type != 'editor')){
-                        console.log("Getting Response...")
-                        _socket.emit("getResponse", {token: localStorage.getItem("token"), task: data.data.activeTask})
+            if (!localStorage.getItem("token")){
+                window.location.replace("/auth")
+            } else {
+                const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ['websocket']})
+                _socket.on("connect", async() => {
+                    console.log("[SOCKET] Connected")
+                    setSocket(_socket)
+                    _socket.emit("getActiveClass", {token: localStorage.getItem("token")})
+                    
+                })
+                _socket.on("classStart", (data: any)=>{
+                    _socket.emit("getActiveClass", {token: localStorage.getItem("token")})
+                })
+                _socket.on("getActiveClass", (data: any)=>{
+                    if (data.status == 'OK'){
+                        setActiveTask(data.data.activeTask)
+                        setStage(data.data.stage)
+                        setLesson({
+                            name: data.data.name,
+                            description: data.data.description
+                        })
+                        setTasks(data.data.tasks)
+                        setTaskData(data.data.tasks.find((x:any)=> x.id == data.data.activeTask))
+                        setClassID(data.data.id)
+                        if (activeTask != 'start' && activeTask != 'end' && (!tasks.find((x:any)=> x.id == data.activeTask) ? true : tasks.find((x:any)=> x.id == data.activeTask).type != 'editor')){
+                            console.log("Getting Response...")
+                            _socket.emit("getResponse", {token: localStorage.getItem("token"), task: data.data.activeTask})
+                        }
+                        console.log("[SOCKET] Active class found", data.data)
+                        setLoading(false)
+                    } else {
+                        console.log("[SOCKET] No active class found")
+                        setNoActive(true)
                     }
-                    console.log("[SOCKET] Active class found", data.data)
-                    setLoading(false)
-                } else {
-                    console.log("[SOCKET] No active class found")
-                    setNoActive(true)
-                }
-            })
-            _socket.on("getResponse", (data)=>{
-                console.log("Got response", data)
-                if (data.status == "OK"){
-                    setResponse(data.response)
-                }
-            })
-            _socket.on("classEnd", (data:any)=>{
-                _socket.disconnect()
-                setEnded(true)
-                console.log("Class ended")
-            })
+                })
+                _socket.on("getResponse", (data)=>{
+                    console.log("Got response", data)
+                    if (data.status == "OK"){
+                        setResponse(data.response)
+                    }
+                })
+                _socket.on("classEnd", (data:any)=>{
+                    _socket.disconnect()
+                    setEnded(true)
+                    console.log("Class ended")
+                })
+            }
         })();
         return ()=>{
             if (socket){

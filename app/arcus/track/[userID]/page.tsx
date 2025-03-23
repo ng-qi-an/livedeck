@@ -2,6 +2,8 @@
 
 import { ClassContext } from "@/components/providers"
 import { Progress } from "@/components/ui/progress";
+import { presets } from "@/lib/presets";
+import { SandpackPreview, SandpackProvider } from "@codesandbox/sandpack-react";
 import { useParams, useRouter } from "next/navigation";
 import { useContext, useEffect } from "react"
 
@@ -41,8 +43,18 @@ export default function TrackUser(){
         </div>
         
         <div className="h-full w-full">
-            <div className="w-full flex flex-col items-center justify-center h-full bg-popover rounded-lg border">
-                <p className="font-medium opacity-70">Not in an editor</p>
+            <div className="w-full flex flex-col items-center justify-center h-full bg-popover rounded-lg overflow-hidden border">
+                {ctx.taskData?.type == "editor" ?
+                    (ctx.editors[userID] ? 
+                        /* @ts-ignore */
+                        <SandpackProvider style={{height: '100%', width: '100%'}} files={ctx.editors[userID]} template={presets[ctx.taskData.preset].template}>
+                            <SandpackPreview style={{height: '100%', width: '100%'}} showOpenInCodeSandbox={false} showRefreshButton={false} />
+                        </SandpackProvider>
+                    :
+                    <p className="font-medium opacity-70">No editor</p>)
+                :
+                    <p className="font-medium opacity-70">Not in an editor</p>
+                }
             </div>
         </div>
     </div>

@@ -5,7 +5,7 @@ export default function SandpackEditor(props:{instructionsEditable?:boolean, rea
     const { sandpack } = useSandpack()
     const { code, updateCode } = useActiveCode();
     return sandpack.activeFile == '/Instructions' ? 
-    <div className="p-2">
+    <div className="p-2 h-full">
         {props.instructionsEditable ? <Tiptap className="h-full w-full" content={code} onChange={({editor}:{editor:any})=>{
             updateCode(editor.getHTML(), false)
         }}/> : <div dangerouslySetInnerHTML={{__html: code}} className="h-full w-full px-3 prose"/>}

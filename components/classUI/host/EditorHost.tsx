@@ -13,7 +13,7 @@ import RestartTask from "./restartTask";
 
 export default function EditorHost(){
     const ctx = useContext<any>(ClassContext)
-    const { activeTask }:{activeTask: string} = useParams()
+    const { activeTask, classID }:{activeTask: string, classID:string} = useParams()
     const [editors, setEditors] = useState<any>({})
     const [previewID, setPreviewID] = useState<string | null>(null)
     const [previewFiles, setPreviewFiles] = useState<any>({})
@@ -24,7 +24,11 @@ export default function EditorHost(){
         if (!storedEditors){
             storedEditors = {}
         }
-        storedEditors[activeTask] = newEditors
+        if (!storedEditors[classID]){
+            storedEditors[classID] = {}
+        }
+        storedEditors[classID][activeTask] = newEditors
+        console.log(storedEditors)
         await localforage.setItem("editors", storedEditors)
     }
 
@@ -35,7 +39,7 @@ export default function EditorHost(){
             } else {
                 if (Object.keys(ctx.responses[activeTask]).length < 1){
                     ctx.setStage(1)
-                } else {
+                } else if (ctx.resumeTask != activeTask){
                     ctx.setStage(0)
                 }
             }
@@ -50,16 +54,20 @@ export default function EditorHost(){
                     copyEditors[data.requesterID] = {}
                 }
                 copyEditors[data.requesterID] = data.files
+                ctx.socket.emit("arcusEditorUpdate", {token: localStorage.getItem("token"), editors: copyEditors, activeTask, classID})
                 setEditors(copyEditors)
                 updateEditors(copyEditors)
             })
             ctx.socket.on("getClientEditor", async(data: any)=>{
                 console.log("[SOCKET] Getting editor", data)
                 const storedEditors : any = await localforage.getItem("editors") || {}
-                if (!storedEditors[activeTask]){
-                    storedEditors[activeTask] = {}
+                if (!storedEditors[classID]){
+                    storedEditors[classID]= {}
                 }
-                return ctx.socket.emit("getClientEditor", {token: localStorage.getItem('token'), requester: data.requester, files: storedEditors[activeTask][data.requesterID] || null})
+                if (!storedEditors[classID][activeTask]){
+                    storedEditors[classID][activeTask] = {}
+                }
+                return ctx.socket.emit("getClientEditor", {token: localStorage.getItem('token'), requester: data.requester, files: storedEditors[classID][activeTask][data.requesterID] || null})
             })
         }
         return ()=>{
@@ -118,7 +126,8 @@ export default function EditorHost(){
                         }} variant={'outline'}><Icon className="text-base" icon="close"/></Button>
                     </div>
                     <div className="h-full w-full">
-                        <Editor files={previewFiles} setFiles={setPreviewFiles} onFilesChange={()=>{}} readOnly />
+                        {/* @ts-ignore */}
+                        <Editor files={previewFiles} setFiles={setPreviewFiles} onFilesChange={()=>{}} template={presets[ctx.taskData.preset].template} readOnly />
                     </div>
                 </motion.div>
                 </motion.div>}

@@ -90,7 +90,7 @@ export const FileTreeExplorer = () => {
     <>
       <DndProvider backend={MultiBackend} options={getBackendOptions()}>
         <div
-          className='rounded-md border rounded-md border p-2 px-1.5 bg-white mr-2 min-w-[200px] max-w-[200px]'
+          className='rounded-md border rounded-md border p-2 px-1.5 bg-white dark:bg-popover mr-2 min-w-[200px] max-w-[200px]'
           
           style={{
             minHeight: '100%',
@@ -153,7 +153,7 @@ export const FileTreeExplorer = () => {
                       )
                     : sandpack.openFile(node?.data?.path as string))
                   }
-                  className={`flex items-center px-3 py-2 ${node?.data?.path === sandpack.activeFile ? "bg-[#E7F3F3]" : "hover:bg-secondary"} ${(node.text.includes('addFile') || node.text.includes("addDir") || isOpen) && 'bg-secondary'} rounded-md cursor-pointer`}
+                  className={`flex items-center px-3 py-2 ${node?.data?.path === sandpack.activeFile ? "bg-[#E7F3F3] dark:bg-background" : "hover:bg-secondary"} ${(node.text.includes('addFile') || node.text.includes("addDir") || isOpen) && 'bg-secondary'} rounded-md cursor-pointer`}
                   style={{
                     marginLeft: depth * 10,
                     display: 'flex',
@@ -264,7 +264,7 @@ export const FileTreeExplorer = () => {
                       ) : (
                           <Tooltip>
                             <TooltipTrigger className='cursor-default'>
-                              <Icon icon={node?.data?.path === entryFile ? 'star' : node?.data?.path == '/package.json' ? 'package_2' : ""} className='text-sm opacity-50 text-black' filled/>
+                              <Icon icon={node?.data?.path === entryFile ? 'star' : node?.data?.path == '/package.json' ? 'package_2' : ""} className='text-sm opacity-50 text-black dark:text-white' filled/>
                             </TooltipTrigger>
                             <TooltipContent side='bottom'>
                               <p>{node?.data?.path === entryFile ? 'Entry file' : node?.data?.path == '/package.json' && "Package File"}</p>

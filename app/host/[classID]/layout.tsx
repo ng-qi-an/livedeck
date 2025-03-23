@@ -22,6 +22,8 @@ export default function Layout({children}:{children: any}){
     const [taskData, setTaskData] = useState<any>(null)
     const [timerInterval, setTimerInterval] = useState<any>(null)
     const [checkedResponses, setCheckedResponses] = useState<any>(false)
+    const [resumeTask, setResumeTask] = useState("")
+    
     const { classID, activeTask } : {classID: string, activeTask: string} = useParams()
     const router = useRouter()
     useEffect(()=>{
@@ -86,6 +88,7 @@ export default function Layout({children}:{children: any}){
                         activeUsers: null,
                         responses: null,
                         users: null,
+                        editors: null,
                         token: localStorage.getItem('token')
                     }
                     if (data.rank < 2){
@@ -119,7 +122,14 @@ export default function Layout({children}:{children: any}){
                         payload.responses = responses
                         payload.users = users
 
-
+                        var storedEditors: any | null = await localforage.getItem("editors")
+                        if (!storedEditors){
+                            storedEditors = {}
+                        }
+                        if (!storedEditors[classID]){
+                            storedEditors[classID] = {}
+                        }
+                        payload.editors = storedEditors
                     }
                     socket.emit("retrieveClassData", payload)
                 })
@@ -171,6 +181,9 @@ export default function Layout({children}:{children: any}){
                     copyResponses[data.data.taskID] = {}
                     updateResponses(copyResponses)
                 }
+                if (data.data.resume){
+                    setResumeTask(data.data.taskID)
+                }
                 router.push(`/host/${classID}/${data.data.taskID}`)
             })
             socket.emit("arcusClassUpdate", {classID, responses, activeArcus, activeUsers, users})
@@ -220,12 +233,18 @@ export default function Layout({children}:{children: any}){
                 if (Object.keys(responses[activeTask]).length < 1){
                     setStage(1)
                 } else {
-                    setStage(2)
+                    if (resumeTask == activeTask){
+                        console.log("reusme task")
+                        setStage(1)
+                    } else {
+                        console.log("don't resume task")
+                        setStage(2)
+                    }
                 }
             }
             setCheckedResponses(true)
         }
-    }, [tasks, activeTask])
+    }, [tasks, activeTask, resumeTask])
 
     
     useEffect(()=>{
@@ -269,7 +288,7 @@ export default function Layout({children}:{children: any}){
         }
     }, [time, socket])
 
-    return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, taskData, stage, setStage, time, setTime, responses, updateResponses, users}}>
+    return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, taskData, stage, setStage, time, setTime, responses, updateResponses, users, resumeTask}}>
         {loading ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             <Spinner className="text-2xl"/>
         </div>

@@ -12,7 +12,7 @@ export default function UsersList(){
                 <AnimatePresence>
                     {ctx.users.map((user:any)=> {
                         const isActive = Object.values(ctx.activeUsers).includes(user.id)
-                        return <div className={`${ctx.showUsersList ? `w-full border ${isActive ? 'opacity-100 bg-neutral-900/50' : "opacity-70 bg-background"} px-3 rounded-lg` : "w-[50px] px-2 border-transparent bg-transparent justify-center"} flex items-center gap-2 my-1 transition-all duration-500 ease-out min-h-[48px] max-h-[48px]`}>
+                        return <div key={user.id} className={`${ctx.showUsersList ? `w-full border ${isActive ? 'opacity-100 bg-neutral-900/50' : "opacity-70 bg-background"} px-3 rounded-lg` : "w-[50px] px-2 border-transparent bg-transparent justify-center"} flex items-center gap-2 my-1 transition-all duration-500 ease-out min-h-[48px] max-h-[48px]`}>
                                 <img src={user.avatar} className={`${ctx.showUsersList ? "min-h-[30px] max-h-[30px] min-w-[30px] border-transparent ml-0" : "min-h-[25px] max-h-[25px] min-w-[25px] hover:min-h-[30px] hover:max-h-[30px] hover:min-w-[30px] ml-5"} border transition-all duration-500 ease-out rounded-full ${isActive ? 'opacity-100' : 'opacity-70 grayscale'}`}/>
                                 <p className={`text-sm ml-1 line-clamp-1 text-nowrap w-full ${ctx.showUsersList ? (isActive ? 'opacity-100' : 'opacity-70') : "opacity-0"} transition-all duration-500 ease-out`}>{user.name}</p>
                             </div>

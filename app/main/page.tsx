@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import Icon from "@/components/ui/Icon";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export default function Page() {
     const router = useRouter()
@@ -13,12 +14,17 @@ export default function Page() {
 
     useEffect(()=>{
         (async()=>{
-            const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
-            const data = await r.json()
-            if (data.status == 'OK'){
-                setLessons(data.data)
-            } else {
-                console.error(data)
+            try {
+                const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
+                const data = await r.json()
+                if (data.status == 'OK'){
+                    setLessons(data.data)
+                } else {
+                    console.error(data)
+                }
+            } catch (e){
+                console.error(`GetAllLessons: [${e}]`)
+                toast.error(`GetAllLessons: [${e}]`)
             }
         })();
     }, [])

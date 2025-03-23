@@ -27,6 +27,7 @@ import Icon from "@/components/ui/Icon";
 import { Textarea } from "@/components/ui/textarea";
 import localforage from "localforage"
 import { stripImages } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function Page(){
     const { id } = useParams()
@@ -48,13 +49,18 @@ export default function Page(){
     useEffect(()=>{
         if (id){
             (async()=>{
-                const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get/${id}`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
-                const data = await r.json()
-                if (data.status == 'OK'){
-                    setLesson(data.data)
-                    setTasks(data.data.tasks)
-                } else {
-                    console.error(data)
+                try {
+                    const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get/${id}`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
+                    const data = await r.json()
+                    if (data.status == 'OK'){
+                        setLesson(data.data)
+                        setTasks(data.data.tasks)
+                    } else {
+                        console.error(data)
+                    }
+                } catch (e){
+                    console.error(`GetLesson: [${e}]`)
+                    toast.error(`GetLesson: [${e}]`)
                 }
             })();
         }
@@ -140,15 +146,20 @@ export default function Page(){
                         "tasks": copyTasks
                     }
                     console.log(payload)
-                    const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/edit`, {
-                        headers: {"Authorization": `Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json'},
-                        method: "post",
-                        body: JSON.stringify(payload)
-                    })
-                    const data = await r.json()
-                    if (data.status == 'OK'){
-                        setEditMode(false)
-                        setLesson({...lesson, name: payload.name, description: payload.description, tasks: payload.tasks})
+                    try {
+                        const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/edit`, {
+                            headers: {"Authorization": `Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json'},
+                            method: "post",
+                            body: JSON.stringify(payload)
+                        })
+                        const data = await r.json()
+                        if (data.status == 'OK'){
+                            setEditMode(false)
+                            setLesson({...lesson, name: payload.name, description: payload.description, tasks: payload.tasks})
+                        }
+                    } catch (e){
+                        console.error(`EditLesson: [${e}]`)
+                        toast.error(`EditLesson: [${e}]`)
                     }
                 }} className="flex flex-col mt-6 h-full">
                     {editMode ? <>
@@ -173,7 +184,7 @@ export default function Page(){
                         const classes:any[] = await localforage.getItem("classes") || []
                         classes.push(payload)
                         await localforage.setItem("classes", classes)
-                        router.push(`/host/${payload.id}/start`)
+                        window.open(`/host/${payload.id}/start`)
                     }}>Host Live</Button>
                 </form>
             </div>

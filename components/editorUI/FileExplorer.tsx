@@ -34,12 +34,12 @@ export default function FileExplorer(){
         </>
     }
     function FileItem({pathName}:{pathName: string}){
-        return <div onClick={()=> sandpack.setActiveFile(pathName)} className={`flex items-center px-3 py-2 w-full ${sandpack.activeFile == pathName ? "bg-[#E7F3F3]" : "hover:bg-secondary"} rounded-md cursor-pointer`}>
+        return <div onClick={()=> sandpack.setActiveFile(pathName)} className={`flex items-center px-3 py-2 w-full ${sandpack.activeFile == pathName ? "bg-[#E7F3F3] dark:bg-primary" : "hover:bg-secondary"} rounded-md cursor-pointer`}>
             <Icon icon="code" className="text-[14px] mt-[1px] mr-1"/>
             <p className="text-[14px] font-medium">{pathName.replace(/^\//, "")}</p>
         </div>
     }
-    return <div className="rounded-md border p-3 px-1.5 bg-white mr-2 min-w-[200px] max-w-[200px]">
+    return <div className="rounded-md border p-3 px-1.5 bg-white dark:bg-popover mr-2 min-w-[200px] max-w-[200px]">
         <div className="flex items-center">
             <p className="text-lg font-medium px-3">Files</p>
             <div className="flex-1"/>

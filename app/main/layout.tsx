@@ -31,8 +31,8 @@ export default function MainLayout({children}:{children: any}){
     const router = useRouter()
     useEffect(()=>{
         (async()=>{
-            const r = await fetch(`${process.env.NEXT_PUBLIC_API}/verify`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
             try {
+                const r = await fetch(`${process.env.NEXT_PUBLIC_API}/verify`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
                 const data = await r.json()
                 if (data.status != 'OK'){
                     router.replace('/auth')
@@ -45,7 +45,8 @@ export default function MainLayout({children}:{children: any}){
                     }
                 }
             } catch (e) {
-                toast.error(`An error occured: ${e}`)
+                console.error(`VerifyingUser: [${e}]`)
+                toast.error(`VerifyingUser: [${e}]`)
             }
         })();
     }, [])

@@ -15,7 +15,8 @@ type EditorProps = {
   readOnly?: boolean,
   showSubmit?: boolean,
   onSubmit?: (files:any) => void,
-  setFiles: (files: any) => void
+  setFiles: (files: any) => void,
+  darkMode?: boolean,
 }
 
 export default function Editor(props:SandpackProviderProps & EditorProps){ 
@@ -40,6 +41,7 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
   return (
     <SandpackProvider
       {...props}
+      theme={props.darkMode ? 'dark' : 'light'}
       options={{
         experimental_enableServiceWorker: true,
         ...props.options
@@ -47,17 +49,17 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
       style={{background: 'transparent', height: '100%'}}
       
     >
-      <SandpackLayout  className="bg-transparent" style={{background: 'transparent', gap: 0, border: 'none', height: '100%'}}>
+      <SandpackLayout className={`bg-transparent ${props.darkMode && 'dark'}`} style={{background: 'transparent', gap: 0, border: 'none', height: '100%'}}>
         <SandpackFileExplorer readOnly={props.readOnly!} setFiles={props.setFiles} />
         <CodeChangeReporter onFilesChange={props.onFilesChange} />
-        <SandpackStack style={{height: '100%', background: 'transparent'}}>
+        <SandpackStack style={{height: '100%', background: 'transparent'}} className="border border-0">
           <div className="flex flex-col rounded-md overflow-hidden h-full border">
             <FileTabs/>
             <SandpackEditor readOnly={props.readOnly} instructionsEditable={props.instructionsEditable}/>
           </div>
         </SandpackStack>
         <div className="flex flex-col min-w-[30%] max-w-[30%]">
-          <SandpackStack style={{height: '100%', background: 'transparent'}} className="ml-2">
+          <SandpackStack style={{height: '100%', background: 'transparent'}} className="ml-2 border-0">
             <div className="flex flex-col rounded-md overflow-hidden h-full border">
               <SandpackPreview style={{height: '100%'}} showNavigator showOpenInCodeSandbox={false} />
               <SandpackConsole style={{maxHeight: '200px'}} className="border-t" />

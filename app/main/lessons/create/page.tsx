@@ -210,14 +210,19 @@ export default function Page(){
                             "description": description,
                             "tasks": copyTasks
                         }
-                        const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/create`, {
-                            headers: {"Authorization": `Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json'},
-                            method: "post",
-                            body: JSON.stringify(payload)
-                        })
-                        const data = await r.json()
-                        if (data.status == "OK"){
-                            router.push('/main')
+                        try {
+                            const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/create`, {
+                                headers: {"Authorization": `Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json'},
+                                method: "post",
+                                body: JSON.stringify(payload)
+                            })
+                            const data = await r.json()
+                            if (data.status == "OK"){
+                                router.push('/main')
+                            }
+                        } catch (e){
+                            console.error(`CreateLesson: [${e}]`)
+                            toast.error(`CreateLesson: [${e}]`)
                         }
                     })();
                 }}>

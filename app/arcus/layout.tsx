@@ -10,6 +10,7 @@ import TaskList from "./components/TaskList"
 import CommandBox from "./components/CommandBox"
 import RestartTaskAlert from "./components/RestartTaskAlert"
 import UsersList from "./components/UsersList"
+import { toast } from "sonner"
 
 export default function Arcus({children}:any) {
     const [socket, setSocket] = useState<Socket | null>(null)
@@ -38,6 +39,7 @@ export default function Arcus({children}:any) {
     const [activeArcus, setActiveArcus] = useState<any>({})
     const [responses, setResponses] = useState<any>({})
     const [taskData, setTaskData] = useState<any>(null)
+    const [editors, setEditors] = useState({})
 
     // Initial events
     useEffect(()=>{
@@ -66,6 +68,7 @@ export default function Arcus({children}:any) {
                 setActiveUsers(data.data.activeUsers)
                 setActiveArcus(data.data.activeArcus)
                 setUsers(data.data.users)
+                setEditors(data.data.editors[data.data.id][data.data.activeTask])
                 console.log("[SOCKET] Active class found", data.data)
                 ctx.setTheme("dark")
                 setLoadingStage(2)
@@ -110,6 +113,7 @@ export default function Arcus({children}:any) {
                     setUsers(data.users)
                     console.log("arcusClassUpdate", data)
                 } else {
+                    toast.info(`Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
                     console.log(`[INFO] Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
                 }
             })
@@ -118,7 +122,17 @@ export default function Arcus({children}:any) {
                     setTime(data.time)
                     console.log("arcusTimeUpdated", data)
                 } else {
+                    toast.info(`Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
                     console.log(`[INFO] Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
+                }
+            })
+            socket.on("arcusEditorUpdated", (data:any)=>{
+                console.log('editor updated')
+                if (data.classID == classID && data.activeTask == activeTask){
+                    setEditors(data.editors)
+                } else {
+                    toast.info(`Arcus isn't connected to the same class or active task mismatch [ClassID, ActiveTask]. Arcus: ${classID}, ${activeTask}; Host: ${data.classID}, ${activeTask}`)
+                    console.log(`[INFO] Arcus isn't connected to the same class or active task mismatch [ClassID, ActiveTask]. Arcus: ${classID}, ${activeTask}; Host: ${data.classID}, ${activeTask}`)
                 }
             })
         }
@@ -127,19 +141,25 @@ export default function Arcus({children}:any) {
                 socket.off("classUpdated")
                 socket.off("arcusClassUpdated")
                 socket.off("arcusTimeUpdated")
+                socket.off("arcusEditorUpdated")
             }
         }
-    }, [classID, socket, tasks])
+    }, [classID, socket, tasks, activeTask])
 
 
   return (
     <div className="flex flex-col items-center h-screen w-screen h-screen bg-background transition-all" onClick={()=>{setCommandOpen(false)}}>        
-    <ClassContext.Provider value={{socket, activeTask, classID, lesson, tasks, activeUsers, activeArcus, taskData, stage, setStage, time, setTime, responses, users, setActiveTask, commandOpen, setCommandOpen, showTaskList, setShowTaskList, showUsersList, setShowUsersList, taskToRestart, setTaskToRestart}}>
+    <ClassContext.Provider value={{socket, activeTask, classID, lesson, tasks, activeUsers, activeArcus, taskData, stage, setStage, time, setTime, responses, users, setActiveTask, commandOpen, setCommandOpen, showTaskList, setShowTaskList, showUsersList, setShowUsersList, taskToRestart, setTaskToRestart, editors, setEditors}}>
         {loadingStage <= 1 ? <Spinner className="mt-2"/>
+        : loadingStage == 3 ?
+            <div className="flex flex-col h-screen w-screen items-center justify-center">
+                <h2 className="text-2xl font-bold">Class Ended</h2>
+                <p className="text-center max-w-[500px] mt-2">The current class has ended. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
+            </div>
         : <>
-            <RestartTaskAlert key={"restartTaskAlert"} taskToRestart={taskToRestart} changeTask={(changeTask:boolean, restart:boolean)=>{
+            <RestartTaskAlert key={"restartTaskAlert"} taskToRestart={taskToRestart} changeTask={(changeTask:boolean, restart:boolean, resume?:boolean)=>{
                 if (changeTask){
-                    socket!.emit("hostChangeTask", {token: localStorage.getItem("token"), taskID: taskToRestart, restart})
+                    socket!.emit("hostChangeTask", {token: localStorage.getItem("token"), taskID: taskToRestart, restart, resume})
                 }
                 setTaskToRestart(null)
             }}/>
@@ -152,10 +172,11 @@ export default function Arcus({children}:any) {
                 <p className={`${pathname == '/arcus' ? "text-xl" : "text-base group-hover:opacity-90"} text-white/50 mt-1 transition-all ease-in-out duration-300`}>Class: {lesson.name}</p>
             </div>
             <CommandBox/>
+            
+            {pathname != '/arcus' && 
+                children
+            }
         </>
-        }
-        {pathname != '/arcus' && 
-            children
         }
         </ClassContext.Provider>
     </div>
