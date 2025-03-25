@@ -3,6 +3,7 @@ import EditorClient from "@/components/classUI/client/EditorClient";
 import LongAnswerClient from "@/components/classUI/client/LongAnswerClient";
 import MCQClient from "@/components/classUI/client/MCQClient";
 import ShortAnswerClient from "@/components/classUI/client/ShortAnswerClient";
+import Disconnected from "@/components/classUI/Disconnected";
 import NotFound from "@/components/classUI/NotFound";
 import Start from "@/components/classUI/Start";
 import { ClassContext } from "@/components/providers";
@@ -16,6 +17,7 @@ export default function Join(){
     const [loading, setLoading] = useState(true)
     const [ended, setEnded] = useState(false)
     const [noActive, setNoActive] = useState(false)
+    const [disconnected, setDisconnected] = useState(false)
 
     // Class states
     const [activeTask, setActiveTask] = useState("")
@@ -33,11 +35,16 @@ export default function Join(){
                 window.location.replace("/auth")
             } else {
                 const _socket = io(process.env.NEXT_PUBLIC_SOCKET,  {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ['websocket']})
+                
                 _socket.on("connect", async() => {
                     console.log("[SOCKET] Connected")
+                    setDisconnected(false)
                     setSocket(_socket)
                     _socket.emit("getActiveClass", {token: localStorage.getItem("token")})
-                    
+                })
+                _socket.on("disconnect", async()=>{
+                    console.log("[SOCKET] Disconnected")
+                    setDisconnected(true)
                 })
                 _socket.on("classStart", (data: any)=>{
                     _socket.emit("getActiveClass", {token: localStorage.getItem("token")})
@@ -59,9 +66,11 @@ export default function Join(){
                         }
                         console.log("[SOCKET] Active class found", data.data)
                         setLoading(false)
+                        setNoActive(false)
                     } else {
                         console.log("[SOCKET] No active class found")
                         setNoActive(true)
+                        setLoading(false)
                     }
                 })
                 _socket.on("getResponse", (data)=>{
@@ -84,6 +93,7 @@ export default function Join(){
                 socket.off("classStart")
                 socket.off("getResponse")
                 socket.off("classEnd")
+                socket.off('disconnected')
             }
         }
     }, [])
@@ -119,6 +129,7 @@ export default function Join(){
         }
     }, [activeTask])
     return <ClassContext.Provider value={{}}>
+        <Disconnected isOpen={disconnected} setIsOpen={()=> setDisconnected(false)}/>
         {(loading || ended || noActive) ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             {loading ? <Spinner className="text-2xl"/> : ended ? <>
                 <h2 className="text-2xl font-bold">Class Ended</h2>

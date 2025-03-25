@@ -35,6 +35,7 @@ export default function MainLayout({children}:{children: any}){
                 const r = await fetch(`${process.env.NEXT_PUBLIC_API}/verify`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
                 const data = await r.json()
                 if (data.status != 'OK'){
+                    localStorage.removeItem("token")
                     router.replace('/auth')
                 } else {
                     if (data.data.rank < 2){

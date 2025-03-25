@@ -12,7 +12,22 @@ import Icon from "@/components/ui/Icon";
 import { useGoogleLogin } from "@react-oauth/google"
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react"
-
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+  } from "@/components/ui/dialog"
+  import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSeparator,
+    InputOTPSlot,
+  } from "@/components/ui/input-otp"
+import { toast } from "sonner";
+  
 
 export default function Login(){
     const [loading, setLoading] = useState(false)
@@ -57,10 +72,53 @@ export default function Login(){
                     </svg>
                     Login with Google
                 </Button>
-                {/* <Button variant="outline" className="w-full" onClick={()=> googleLogin()}>
-                    {/* <Icon icon="password_2"/> 
-                    Access Code
-                </Button> */}
+                <Dialog>
+                    <DialogTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                        {/* <Icon icon="password_2"/> */}
+                        Express Login
+                    </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Enter Access Code</DialogTitle>
+                            <DialogDescription>
+                                This should be only strictly used for debug purposes where test accounts are required.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <InputOTP maxLength={6} onComplete={async(x)=> {
+                            setLoading(true)
+                            try {
+                                const r = await fetch(`${process.env.NEXT_PUBLIC_API}/express-login?code=${x}`)
+                                const data = await r.json()
+                                if (data.status == 'OK'){
+                                    localStorage.setItem("token", data.token)
+                                    router.push('/main')
+                                } else {
+                                    console.error(data)
+                                    setLoading(false)
+                                }
+                            } catch (e){
+                                console.error(`LoginUser: [${e}]`)
+                                toast.error(`LoginUser: [${e}]`)
+                                setLoading(false)
+                            }
+                        }}>
+                            <InputOTPGroup>
+                                <InputOTPSlot index={0} />
+                                <InputOTPSlot index={1} />
+                                <InputOTPSlot index={2} />
+                            </InputOTPGroup>
+                            <InputOTPSeparator />
+                            <InputOTPGroup>
+                                <InputOTPSlot index={3} />
+                                <InputOTPSlot index={4} />
+                                <InputOTPSlot index={5} />
+                            </InputOTPGroup>
+                        </InputOTP>
+                    </DialogContent>
+                </Dialog>
+                
             </CardContent>
         </Card>
     </div>

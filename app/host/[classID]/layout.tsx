@@ -1,5 +1,6 @@
 'use client';
 
+import Disconnected from "@/components/classUI/Disconnected";
 import { ClassContext } from "@/components/providers";
 import Spinner from "@/components/ui/spinner";
 import localforage from "localforage";
@@ -23,6 +24,7 @@ export default function Layout({children}:{children: any}){
     const [timerInterval, setTimerInterval] = useState<any>(null)
     const [checkedResponses, setCheckedResponses] = useState<any>(false)
     const [resumeTask, setResumeTask] = useState("")
+    const [disconnected, setDisconnected] = useState(false)
     
     const { classID, activeTask } : {classID: string, activeTask: string} = useParams()
     const router = useRouter()
@@ -39,6 +41,7 @@ export default function Layout({children}:{children: any}){
                 setUsers(_class.users)
                 const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ["websocket"]})
                 _socket.on("connect", async() => {
+                    setDisconnected(false)
                     console.log("[SOCKET] Connected")
                     setSocket(_socket)
                     const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get/${_class.lesson}`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
@@ -51,6 +54,10 @@ export default function Layout({children}:{children: any}){
                     } else {
                         console.error(data)
                     }
+                })
+                _socket.on("disconnect", async()=>{
+                    setDisconnected(true)
+                    console.log("[SOCKET] Disconnected")
                 })
                 _socket.on("hostClass", (data: any)=>{
                     if (data.status == 'OK'){
@@ -289,6 +296,7 @@ export default function Layout({children}:{children: any}){
     }, [time, socket])
 
     return <ClassContext.Provider value={{socket, activeTask, lesson, tasks, classData, taskData, stage, setStage, time, setTime, responses, updateResponses, users, resumeTask}}>
+        <Disconnected isOpen={disconnected} setIsOpen={()=> setDisconnected(false)}/>
         {loading ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             <Spinner className="text-2xl"/>
         </div>
