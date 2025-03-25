@@ -49,11 +49,11 @@ export default function EditorHost(){
 
     useEffect(()=>{
         if (ctx.socket){
-            ctx.socket.on("clientEditorUpdate", (data: any)=>{
-                const copyEditors = {...editors}
-                if (!copyEditors[data.requesterID]){
-                    copyEditors[data.requesterID] = {}
-                }
+            ctx.socket.on("clientEditorUpdate", async(data: any)=>{
+                var copyEditors: any | null = await localforage.getItem("editors") || {}
+                copyEditors = copyEditors[classID] || {}
+                copyEditors = copyEditors[activeTask] || {}
+
                 copyEditors[data.requesterID] = data.files
                 ctx.socket.emit("arcusEditorUpdate", {token: localStorage.getItem("token"), editors: copyEditors, activeTask, classID})
                 setEditors(copyEditors)
@@ -63,7 +63,7 @@ export default function EditorHost(){
                 console.log("[SOCKET] Getting editor", data)
                 const storedEditors : any = await localforage.getItem("editors") || {}
                 if (!storedEditors[classID]){
-                    storedEditors[classID]= {}
+                    storedEditors[classID] = {}
                 }
                 if (!storedEditors[classID][activeTask]){
                     storedEditors[classID][activeTask] = {}
