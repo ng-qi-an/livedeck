@@ -16,6 +16,7 @@ type EditorProps = {
   onSubmit?: (files:any) => void,
   setFiles: (files: any) => void,
   darkMode?: boolean,
+  disconnected?: boolean,
 }
 
 export default function Editor(props:SandpackProviderProps & EditorProps){ 
@@ -65,7 +66,7 @@ export default function Editor(props:SandpackProviderProps & EditorProps){
               <SandpackConsole style={{maxHeight: '200px'}} className="border-t" />
             </div>
           </SandpackStack>
-          {props.showSubmit && <SubmitBox readOnly={props.readOnly!} onSubmit={props.onSubmit!}/>}
+          {props.showSubmit && <SubmitBox readOnly={props.readOnly!} disconnected={props.disconnected} onSubmit={props.onSubmit!}/>}
         </div>
       </SandpackLayout>
     </SandpackProvider>

@@ -14,9 +14,9 @@ export default function Disconnected(props:{isOpen: boolean, setIsOpen:Function}
         <DialogContent disableclosebutton={true} className="flex flex-col items-center">
             <img src="/moon.png" className="w-full"/>
             <DialogHeader className="flex flex-col items-center">
-                <DialogTitle>Reconnecting, DO NOT LEAVE!</DialogTitle>
+                <DialogTitle>Reconnecting..</DialogTitle>
                 <DialogDescription className="text-center">
-                    Your connection to the server has been disrupted. Please do not leave the page while we attempt to reconnect you.
+                    Your connection to the server has been disrupted. Please do not leave the page.
                 </DialogDescription>
             </DialogHeader>
             <Spinner className="text-2xl"/>

@@ -7,6 +7,7 @@ import localforage from "localforage";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react"
 import { io, Socket } from "socket.io-client"
+import { toast } from "sonner";
 
 export default function Layout({children}:{children: any}){
     const [socket, setSocket] = useState<Socket | null>(null)
@@ -40,30 +41,48 @@ export default function Layout({children}:{children: any}){
                 setResponses(_class.responses)
                 setUsers(_class.users)
                 const _socket = io(process.env.NEXT_PUBLIC_SOCKET, {path: process.env.NEXT_PUBLIC_SOCKET_PATH, transports: ["websocket"]})
-                _socket.on("connect", async() => {
-                    setDisconnected(false)
+                _socket.once("connect", async() => {
                     console.log("[SOCKET] Connected")
                     setSocket(_socket)
-                    const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get/${_class.lesson}`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
-                    const data = await r.json()
-                    if (data.status == 'OK'){
-                        setLesson(data.data)
-                        setTasks(data.data.tasks)
-                        console.log("[SOCKET] Emitting hostClass")
-                        _socket.emit("hostClass", {token: localStorage.getItem('token'), classID})
-                    } else {
-                        console.error(data)
+                    try {
+                        const r = await fetch(`${process.env.NEXT_PUBLIC_API}/lessons/get/${_class.lesson}`, {headers: {"Authorization": `Bearer ${localStorage.getItem("token")}`}})
+                        const data = await r.json()
+                        if (data.status == 'OK'){
+                            setLesson(data.data)
+                            setTasks(data.data.tasks)
+                            console.log("[SOCKET] Emitting hostClass")
+                            _socket.emit("hostClass", {token: localStorage.getItem('token'), classID})
+                        } else {
+                            toast.error(`Error fetching lesson: ${data.status}`)
+                        }
+                    } catch (e) {
+                        toast.error(`Error fetching lesson: ${e}`)
                     }
                 })
                 _socket.on("disconnect", async()=>{
                     setDisconnected(true)
                     console.log("[SOCKET] Disconnected")
+                    _socket.once("connect", async()=>{
+                        _socket.emit("hostClass", {token: localStorage.getItem('token'), classID})
+                    }
+                )})
+                _socket.on("hostReconnect", (data:any)=>{
+                    if (data.status == 'OK'){
+                        setDisconnected(false)
+                    }
                 })
                 _socket.on("hostClass", (data: any)=>{
                     if (data.status == 'OK'){
                         console.log("[SOCKET] Class hosted!")
                         setLoading(false)
+                    } else if (data.status == "ALREADY_ACTIVE"){
+                        console.error("Host Reconnect: Class already active")
+                        toast.error("A host has already reconnected")
+                    } else if (data.status == "CLASS_MISMATCH"){
+                        console.error("Host Reconnect: Class is mismatched")
+                        toast.error("This class does not match the previously hosted one")
                     } else {
+                        toast.error(`Failed to host class: ${data.status}`)
                         console.error(data)
                     }
                 })

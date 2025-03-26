@@ -59,9 +59,9 @@ export default function EditorClient(){
         : ctx.stage == 1 ? 
             <div className="w-full h-full p-2">
                 {/* @ts-ignore */}
-                <Editor showSubmit className="w-full" readOnly={responded} style={{width: '100% !important'}} files={files} setFiles={setFiles} template={presets[ctx.taskData.preset].template} onFilesChange={(x:any)=> {
-                    ctx.socket.emit("editorUpdate", {token: window.localStorage.getItem("token"), files: x})
-                }}
+                <Editor showSubmit className="w-full" disconnected={ctx.disconnected} readOnly={responded} style={{width: '100% !important'}} files={files} setFiles={setFiles} template={presets[ctx.taskData.preset].template} onFilesChange={(x:any)=> {
+                        ctx.socket.emit("editorUpdate", {token: window.localStorage.getItem("token"), files: x})
+                    }}
                     onSubmit={(x)=>{
                         ctx.socket.emit("sendResponse", {token: window.localStorage.getItem("token"), response: x, task: ctx.activeTask})
                         setResponded(true)
