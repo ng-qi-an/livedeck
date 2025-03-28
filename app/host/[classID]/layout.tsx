@@ -114,7 +114,6 @@ export default function Layout({children}:{children: any}){
                         activeUsers: null,
                         responses: null,
                         users: null,
-                        editors: null,
                         token: localStorage.getItem('token')
                     }
                     if (data.rank < 2){
@@ -148,14 +147,14 @@ export default function Layout({children}:{children: any}){
                         payload.responses = responses
                         payload.users = users
 
-                        var storedEditors: any | null = await localforage.getItem("editors")
-                        if (!storedEditors){
-                            storedEditors = {}
-                        }
-                        if (!storedEditors[classID]){
-                            storedEditors[classID] = {}
-                        }
-                        payload.editors = storedEditors
+                        // var storedEditors: any | null = await localforage.getItem("editors")
+                        // if (!storedEditors){
+                        //     storedEditors = {}
+                        // }
+                        // if (!storedEditors[classID]){
+                        //     storedEditors[classID] = {}
+                        // }
+                        // payload.editors = storedEditors
                     }
                     socket.emit("retrieveClassData", payload)
                 })
@@ -205,6 +204,7 @@ export default function Layout({children}:{children: any}){
                 if (data.data.restart){
                     const copyResponses = {...responses}
                     copyResponses[data.data.taskID] = {}
+                    socket.emit("resetEditors", {token: localStorage.getItem('token'), taskID: data.data.taskID})
                     updateResponses(copyResponses)
                 }
                 if (data.data.resume){

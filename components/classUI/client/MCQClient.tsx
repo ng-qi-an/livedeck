@@ -32,6 +32,11 @@ export default function MCQClient(){
             setResponded(false)
         }
     }, [ctx.taskData])
+    useEffect(()=>{
+        if (ctx.response){
+            setResponded(true)
+        }
+    }, [ctx.response])
 
     return <div className="flex flex-col items-center h-screen w-full">
         <div className="w-full bg-white border-b flex items-center justify-center h-[60px]">

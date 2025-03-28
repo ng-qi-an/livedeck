@@ -6,11 +6,13 @@ import Spinner from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import Editor from "@/components/Editor"
 import { presets } from "@/lib/presets"
+import localforage from "localforage"
 
 export default function EditorClient(){
     const ctx = useContext<any>(ClassContext)
-    const [responded, setResponded] = useState(false)
+    const [responded, setResponded] = useState(true)
     const [files, setFiles] = useState<any | null>(null)
+    const [actualFiles, setActualFiles] = useState<any | null>(null)
 
     useEffect(()=>{
         if (ctx.socket){
@@ -21,29 +23,67 @@ export default function EditorClient(){
                     console.error("Failed to send response", data)
                 }
             })
-            ctx.socket.on("getEditor", (data:any)=>{
-                console.log("[SOCKET] Getting editor", data)
-                if (!data.files){
+            ctx.socket.on('resetEditors', async(data:any)=>{
+                if (data.taskID == ctx.activeTask){
+                    setResponded(false)
+                    const copyEditors: Record<string, any> = await localforage.getItem("editors") || {}
+                    copyEditors[ctx.activeTask] = {}
+                    await localforage.setItem("editors", copyEditors)
                     setFiles(ctx.taskData.files)
-                } else {
-                    setFiles(data.files)
                 }
             })
+            // ctx.socket.on("getEditor", (data:any)=>{
+            //     console.log("[SOCKET] Getting editor", data)
+            //     if (!data.files){
+            //         setFiles(ctx.taskData.files)
+            //     } else {
+            //         setFiles(data.files)
+            //     }
+            // })
         }
         return ()=>{
             if (ctx.socket){
                 ctx.socket.off("sendResponse")
-                ctx.socket.off("getEditor")
+                ctx.socket.off("resetEditors")
             }
         }
     }, [ctx.socket, ctx.taskData])
     useEffect(()=>{
+        if (ctx.socket){        
+            ctx.socket.on('retrieveEditor', (data:any)=>{
+                if (data.taskID != ctx.activeTask) {
+                    return console.error("task mismatch")
+                }
+                ctx.socket.emit('retrieveEditor', {token: window.localStorage.getItem('token'), activeTask: ctx.activeTask, classID: ctx.classID, files: files})
+            })
+        }
+        return ()=>{
+            if (ctx.socket){
+                ctx.socket.off('retrieveEditor')
+            }
+        }
+    }, [actualFiles])
+    useEffect(()=>{
         if (ctx.taskData){
-            setResponded(false)
-            console.log("Getting editpor!!")
-            ctx.socket.emit("getEditor", {token: localStorage.getItem('token')})
+            async function getEditor(){
+                const copyEditors: Record<string, any> = await localforage.getItem("editors") || {}
+                if (Object.keys(copyEditors[ctx.taskData.id] || {}).length < 1){
+                    setFiles(ctx.taskData.files)
+                } else {
+                    setFiles(copyEditors[ctx.taskData.id])
+                }
+            }
+            getEditor()
+            //ctx.socket.emit("getEditor", {token: localStorage.getItem('token')})
         }
     }, [ctx.taskData])
+    useEffect(()=>{
+        if (ctx.response){
+            setResponded(true)
+        } else {
+            setResponded(false)
+        }
+    }, [ctx.response])
 
     return <div className="flex flex-col items-center h-screen w-full">
         <div className="w-full bg-white border-b flex items-center justify-center h-[60px]">
@@ -59,8 +99,12 @@ export default function EditorClient(){
         : ctx.stage == 1 ? 
             <div className="w-full h-full p-2">
                 {/* @ts-ignore */}
-                <Editor showSubmit className="w-full" disconnected={ctx.disconnected} readOnly={responded} style={{width: '100% !important'}} files={files} setFiles={setFiles} template={presets[ctx.taskData.preset].template} onFilesChange={(x:any)=> {
-                        ctx.socket.emit("editorUpdate", {token: window.localStorage.getItem("token"), files: x})
+                <Editor showSubmit className="w-full" disconnected={ctx.disconnected} readOnly={responded} style={{width: '100% !important'}} files={files} setFiles={setFiles} template={presets[ctx.taskData.preset].template} onFilesChange={async(x:any)=> {
+                        const copyEditors: Record<string, any> = await localforage.getItem("editors") || {}
+                        copyEditors[ctx.activeTask] = x
+                        await localforage.setItem("editors", copyEditors)
+                        setActualFiles(x)
+                        ctx.socket.emit("editorUpdate", {token: window.localStorage.getItem("token"), files: x, classID: ctx.classID, activeTask: ctx.activeTask})
                     }}
                     onSubmit={(x)=>{
                         ctx.socket.emit("sendResponse", {token: window.localStorage.getItem("token"), response: x, task: ctx.activeTask})

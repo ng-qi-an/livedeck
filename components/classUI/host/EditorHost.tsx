@@ -49,32 +49,32 @@ export default function EditorHost(){
 
     useEffect(()=>{
         if (ctx.socket){
-            ctx.socket.on("clientEditorUpdate", async(data: any)=>{
-                var copyEditors: any | null = await localforage.getItem("editors") || {}
-                copyEditors = copyEditors[classID] || {}
-                copyEditors = copyEditors[activeTask] || {}
+            // ctx.socket.on("clientEditorUpdate", async(data: any)=>{
+            //     var copyEditors: any | null = await localforage.getItem("editors") || {}
+            //     copyEditors = copyEditors[classID] || {}
+            //     copyEditors = copyEditors[activeTask] || {}
 
-                copyEditors[data.requesterID] = data.files
-                ctx.socket.emit("arcusEditorUpdate", {token: localStorage.getItem("token"), editors: copyEditors, activeTask, classID})
-                setEditors(copyEditors)
-                updateEditors(copyEditors)
-            })
-            ctx.socket.on("getClientEditor", async(data: any)=>{
-                console.log("[SOCKET] Getting editor", data)
-                const storedEditors : any = await localforage.getItem("editors") || {}
-                if (!storedEditors[classID]){
-                    storedEditors[classID] = {}
-                }
-                if (!storedEditors[classID][activeTask]){
-                    storedEditors[classID][activeTask] = {}
-                }
-                return ctx.socket.emit("getClientEditor", {token: localStorage.getItem('token'), requester: data.requester, files: storedEditors[classID][activeTask][data.requesterID] || null})
-            })
+            //     copyEditors[data.requesterID] = data.files
+            //     ctx.socket.emit("arcusEditorUpdate", {token: localStorage.getItem("token"), editors: copyEditors, activeTask, classID})
+            //     setEditors(copyEditors)
+            //     updateEditors(copyEditors)
+            // })
+            // ctx.socket.on("getClientEditor", async(data: any)=>{
+            //     console.log("[SOCKET] Getting editor", data)
+            //     const storedEditors : any = await localforage.getItem("editors") || {}
+            //     if (!storedEditors[classID]){
+            //         storedEditors[classID] = {}
+            //     }
+            //     if (!storedEditors[classID][activeTask]){
+            //         storedEditors[classID][activeTask] = {}
+            //     }
+            //     return ctx.socket.emit("getClientEditor", {token: localStorage.getItem('token'), requester: data.requester, files: storedEditors[classID][activeTask][data.requesterID] || null})
+            // })
         }
         return ()=>{
             if (ctx.socket){
-                ctx.socket.off("clientEditorUpdate")
-                ctx.socket.off("getClientEditor")
+                // ctx.socket.off("clientEditorUpdate")
+                // ctx.socket.off("getClientEditor")
             }
         }
     }, [ctx.socket])

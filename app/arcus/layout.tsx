@@ -39,7 +39,7 @@ export default function Arcus({children}:any) {
     const [activeArcus, setActiveArcus] = useState<any>({})
     const [responses, setResponses] = useState<any>({})
     const [taskData, setTaskData] = useState<any>(null)
-    const [editors, setEditors] = useState({})
+    const [editors, setEditors] = useState<Record<string, any>>({})
 
     // Initial events
     useEffect(()=>{
@@ -68,7 +68,8 @@ export default function Arcus({children}:any) {
                 setActiveUsers(data.data.activeUsers)
                 setActiveArcus(data.data.activeArcus)
                 setUsers(data.data.users)
-                setEditors(data.data.editors[data.data.id][data.data.activeTask])
+                // setEditors(data.data.editors[data.data.id][data.data.activeTask])
+                _socket.emit("retrieveClientEditors", {token: localStorage.getItem("token"), taskID: data.data.activeTask})
                 console.log("[SOCKET] Active class found", data.data)
                 ctx.setTheme("dark")
                 setLoadingStage(2)
@@ -102,7 +103,7 @@ export default function Arcus({children}:any) {
                     setStage(data.stage)
                     console.log("classUpdate", data)
                 } else {
-                    console.log(`[INFO] Arcus connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
+                    console.log(`[Class Updated]: Arcus connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
                 }
             })
             socket.on("arcusClassUpdated", (data:any)=>{
@@ -113,8 +114,8 @@ export default function Arcus({children}:any) {
                     setUsers(data.users)
                     console.log("arcusClassUpdate", data)
                 } else {
-                    toast.info(`Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
-                    console.log(`[INFO] Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
+                    toast.info(`[Arcus Class Updated]: Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
+                    console.log(`[Arcus Class Updated]: Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
                 }
             })
             socket.on("arcusTimeUpdated", (data:any)=>{
@@ -122,17 +123,19 @@ export default function Arcus({children}:any) {
                     setTime(data.time)
                     console.log("arcusTimeUpdated", data)
                 } else {
-                    toast.info(`Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
-                    console.log(`[INFO] Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
+                    toast.info(`[Arcus Time Updated]: Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
+                    console.log(`[Arcus Time Updated]: Arcus isn't connected to the same class. Arcus: ${classID}; Host: ${data.classID}`)
                 }
             })
             socket.on("arcusEditorUpdated", (data:any)=>{
                 console.log('editor updated')
                 if (data.classID == classID && data.activeTask == activeTask){
-                    setEditors(data.editors)
+                    const copyEditors = {...editors}
+                    copyEditors[data.requesterID] = data.files
+                    setEditors(copyEditors)
                 } else {
-                    toast.info(`Arcus isn't connected to the same class or active task mismatch [ClassID, ActiveTask]. Arcus: ${classID}, ${activeTask}; Host: ${data.classID}, ${activeTask}`)
-                    console.log(`[INFO] Arcus isn't connected to the same class or active task mismatch [ClassID, ActiveTask]. Arcus: ${classID}, ${activeTask}; Host: ${data.classID}, ${activeTask}`)
+                    toast.info(`[Arcus Editor Updated]: Arcus isn't connected to the same class or active task mismatch [ClassID, ActiveTask]. Arcus: ${classID}, ${activeTask}; Host: ${data.classID}, ${data.activeTask}`)
+                    console.log(`[Arcus Editor Updated]: Arcus isn't connected to the same class or active task mismatch [ClassID, ActiveTask]. Arcus: ${classID}, ${activeTask}; Host: ${data.classID}, ${data.activeTask}`)
                 }
             })
         }
@@ -144,7 +147,7 @@ export default function Arcus({children}:any) {
                 socket.off("arcusEditorUpdated")
             }
         }
-    }, [classID, socket, tasks, activeTask])
+    }, [classID, socket, tasks, activeTask, editors])
 
 
   return (

@@ -79,7 +79,7 @@ export default function Page(){
                         <div className="flex-1"/>
                         <p className="text-white font-medium">{ctx.users.find((x:any)=> x.id == Object.keys(ctx.editors)[index]) ? ctx.users.find((x:any)=> x.id == Object.keys(ctx.editors)[index]).name : "Unknown"}</p>
                     </div>
-                    {!showPreview && <motion.div layoutId={`preview-${Object.keys(ctx.editors)[index]}`} className="h-full">
+                    {!(previewID == Object.keys(ctx.editors)[index]) && <motion.div layoutId={`preview-${Object.keys(ctx.editors)[index]}`} className="h-full">
                         {/* @ts-ignore */}
                         <SandpackProvider style={{height: '100%', width: '100%'}} files={files} template={presets[ctx.taskData.preset].template}>
                             <SandpackPreview style={{height: '100%', width: '100%'}} showOpenInCodeSandbox={false} showRefreshButton={false} />
