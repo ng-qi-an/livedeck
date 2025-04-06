@@ -13,6 +13,7 @@ export default function EditorClient(){
     const [responded, setResponded] = useState(true)
     const [files, setFiles] = useState<any | null>(null)
     const [actualFiles, setActualFiles] = useState<any | null>(null)
+    const [resetFiles, setResetFiles] = useState<null | string>(null)
 
     useEffect(()=>{
         if (ctx.socket){
@@ -23,14 +24,17 @@ export default function EditorClient(){
                     console.error("Failed to send response", data)
                 }
             })
-            ctx.socket.on('resetEditors', async(data:any)=>{
-                if (data.taskID == ctx.activeTask){
+            ctx.socket.on("unsendResponse", (data:any)=> {
+                if (data.status == 'OK'){
+                    console.log("Unsend response")
                     setResponded(false)
-                    const copyEditors: Record<string, any> = await localforage.getItem("editors") || {}
-                    copyEditors[ctx.activeTask] = {}
-                    await localforage.setItem("editors", copyEditors)
-                    setFiles(ctx.taskData.files)
+                } else {
+                    console.error("Failed to unsend response", data)
                 }
+            })
+            ctx.socket.on('resetEditors', async(data:any)=>{
+                console.log('reset editors')
+                setResetFiles(data.taskID)
             })
             // ctx.socket.on("getEditor", (data:any)=>{
             //     console.log("[SOCKET] Getting editor", data)
@@ -67,23 +71,32 @@ export default function EditorClient(){
         if (ctx.taskData){
             async function getEditor(){
                 const copyEditors: Record<string, any> = await localforage.getItem("editors") || {}
-                if (Object.keys(copyEditors[ctx.taskData.id] || {}).length < 1){
+                if (resetFiles && resetFiles == ctx.activeTask){
+                    setResponded(false)
+                    copyEditors[ctx.activeTask] = {}
+                    await localforage.setItem("editors", copyEditors)
+                    setFiles(ctx.taskData.files)
+                    setResetFiles(null)
+                } else if (Object.keys(copyEditors[ctx.taskData.id] || {}).length < 1){
                     setFiles(ctx.taskData.files)
                 } else {
                     setFiles(copyEditors[ctx.taskData.id])
                 }
             }
+            console.log("hello people")
             getEditor()
             //ctx.socket.emit("getEditor", {token: localStorage.getItem('token')})
         }
-    }, [ctx.taskData])
+    }, [ctx.taskData, resetFiles])
     useEffect(()=>{
         if (ctx.response){
+            console.log(ctx.response)
+            console.log("response existed, setting to true")
             setResponded(true)
         } else {
             setResponded(false)
         }
-    }, [ctx.response])
+    }, [ctx.response, ctx.taskData])
 
     return <div className="flex flex-col items-center h-screen w-full">
         <div className="w-full bg-white border-b flex items-center justify-center h-[60px]">
@@ -109,6 +122,10 @@ export default function EditorClient(){
                     onSubmit={(x)=>{
                         ctx.socket.emit("sendResponse", {token: window.localStorage.getItem("token"), response: x, task: ctx.activeTask})
                         setResponded(true)
+                    }}
+                    onUnsubmit={()=>{
+                        console.log("eqwrfq")
+                        ctx.socket.emit("unsendResponse", {token: window.localStorage.getItem("token"), task: ctx.activeTask})
                     }}
                 />
             </div>

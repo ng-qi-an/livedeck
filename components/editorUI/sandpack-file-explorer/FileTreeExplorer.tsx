@@ -28,6 +28,7 @@ import { Item } from './types';
 import Icon from '@/components/ui/Icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { UploadFile } from './UploadFile';
+import { DownloadProject } from './DownloadProject';
 
 export const FileTreeExplorer = () => {
   const {
@@ -115,6 +116,7 @@ export const FileTreeExplorer = () => {
             <span className='text-lg font-medium px-3'>Files</span>
             <div style={{ display: 'flex' }}>
               <UploadFile readOnly={readOnly}/>
+              <DownloadProject/>
               <CreateNewNode readOnly={readOnly} />
               <CreateNewNode dir={true} readOnly={readOnly} />
             </div>

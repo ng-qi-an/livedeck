@@ -11,6 +11,9 @@ import CommandBox from "./components/CommandBox"
 import RestartTaskAlert from "./components/RestartTaskAlert"
 import UsersList from "./components/UsersList"
 import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import Icon from "@/components/ui/Icon"
+import { motion } from "motion/react"
 
 export default function Arcus({children}:any) {
     const [socket, setSocket] = useState<Socket | null>(null)
@@ -21,8 +24,8 @@ export default function Arcus({children}:any) {
 
     // Visual states
     const [loadingStage, setLoadingStage] = useState(0)
-    const [showTaskList, setShowTaskList] = useState(false)
-    const [commandOpen, setCommandOpen] = useState(true)
+    const [showTaskList, setShowTaskList] = useState(true)
+    const [commandOpen, setCommandOpen] = useState(false)
     const [showUsersList, setShowUsersList] = useState(false)
     const [taskToRestart, setTaskToRestart] = useState<string | null>(null)
 
@@ -151,7 +154,7 @@ export default function Arcus({children}:any) {
 
 
   return (
-    <div className="flex flex-col items-center h-screen w-screen h-screen bg-background transition-all" onClick={()=>{setCommandOpen(false)}}>        
+    <div className="flex flex flex-col items-center h-screen w-screen h-screen bg-background transition-all" onClick={()=>{setCommandOpen(false)}}>        
     <ClassContext.Provider value={{socket, activeTask, classID, lesson, tasks, activeUsers, activeArcus, taskData, stage, setStage, time, setTime, responses, users, setActiveTask, commandOpen, setCommandOpen, showTaskList, setShowTaskList, showUsersList, setShowUsersList, taskToRestart, setTaskToRestart, editors, setEditors}}>
         {loadingStage <= 1 ? <Spinner className="mt-2"/>
         : loadingStage == 3 ?
@@ -160,25 +163,32 @@ export default function Arcus({children}:any) {
                 <p className="text-center max-w-[500px] mt-2">The current class has ended. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">refreshing the page</a>.</p>
             </div>
         : <>
-            <RestartTaskAlert key={"restartTaskAlert"} taskToRestart={taskToRestart} changeTask={(changeTask:boolean, restart:boolean, resume?:boolean)=>{
-                if (changeTask){
-                    socket!.emit("hostChangeTask", {token: localStorage.getItem("token"), taskID: taskToRestart, restart, resume})
-                }
-                setTaskToRestart(null)
-            }}/>
-            <TaskList/>
-            <UsersList/>
-            <div onClick={()=>{
-                router.push('/arcus')
-            }} className={`${pathname == '/arcus' ? 'mt-[25vh]' : 'mt-[10vh] cursor-pointer'} w-[80vw] max-w-[650px] flex flex-col transition-all ease-in-out duration-300 group`}>
-                <h1 className={`${pathname == '/arcus' ? "text-6xl" : "text-3xl group-hover:scale-95 group-hover:opacity-90"} font-bold text-white transition-all ease-in-out duration-300 w-max`}>Arcus</h1>
-                <p className={`${pathname == '/arcus' ? "text-xl" : "text-base group-hover:opacity-90"} text-white/50 mt-1 transition-all ease-in-out duration-300`}>Class: {lesson.name}</p>
+            <div className="w-full border-b h-[70px] flex items-center px-2 relative">
+                <Button variant={'ghost'} size={'icon'} className="rounded-full" onClick={()=> setShowTaskList(!showTaskList)}>
+                    <Icon icon="menu" className="text-lg"/>
+                </Button>
+                <p className="font-bold absolute left-14 text-lg">Arcus</p>
+                <div className="flex-1"/>
+                <p className="">{activeTask == "start" ? "Start" : activeTask == "end" ? "End" : taskData.name}</p>
+                <div className="flex-1"/>
+                <Button variant={'ghost'} size={'icon'} className="rounded-full" onClick={()=> setShowUsersList(!showUsersList)}>
+                    <Icon icon="people" className="text-lg" thin/>
+                </Button>
             </div>
-            <CommandBox/>
-            
-            {pathname != '/arcus' && 
-                children
-            }
+            <motion.div className="flex w-full h-full">
+                <RestartTaskAlert key={"restartTaskAlert"} taskToRestart={taskToRestart} changeTask={(changeTask:boolean, restart:boolean, resume?:boolean)=>{
+                    if (changeTask){
+                        socket!.emit("hostChangeTask", {token: localStorage.getItem("token"), taskID: taskToRestart, restart, resume})
+                    }
+                    setTaskToRestart(null)
+                }}/>
+                <TaskList/>
+                <div className="flex flex-col w-full overflow-auto items-center pt-4" style={{height: 'calc(100vh - 135px)'}}>
+                    {children}
+                    <CommandBox/>
+                </div>
+                <UsersList/>
+            </motion.div>
         </>
         }
         </ClassContext.Provider>

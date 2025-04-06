@@ -26,13 +26,16 @@ export default function Layout({children}:{children: any}){
     const [checkedResponses, setCheckedResponses] = useState<any>(false)
     const [resumeTask, setResumeTask] = useState("")
     const [disconnected, setDisconnected] = useState(false)
+    const [classEnded, setClassEnded] = useState(false)
     
     const { classID, activeTask } : {classID: string, activeTask: string} = useParams()
     const router = useRouter()
     useEffect(()=>{
         (async()=>{
             //@ts-ignore
-            if (!classID || !await localforage.getItem("classes") || !((await localforage.getItem("classes")).find((x: any)=> x.id == classID))){
+            var ended = false
+            const classes = await localforage.getItem("classes") as any[] | null;
+            if (!classID || !classes || !(classes.find((x: any)=> x.id == classID))){
                 router.replace("/main")
             } else {
                 const classes:any[] | null = await localforage.getItem("classes")
@@ -59,16 +62,19 @@ export default function Layout({children}:{children: any}){
                         toast.error(`Error fetching lesson: ${e}`)
                     }
                 })
-                _socket.on("disconnect", async()=>{
-                    setDisconnected(true)
-                    console.log("[SOCKET] Disconnected")
-                    _socket.once("connect", async()=>{
-                        _socket.emit("hostClass", {token: localStorage.getItem('token'), classID})
-                    }
-                )})
                 _socket.on("hostReconnect", (data:any)=>{
                     if (data.status == 'OK'){
                         setDisconnected(false)
+                    }
+                })
+                
+                _socket.on("disconnect", async()=>{
+                    if (!ended){
+                        setDisconnected(true)
+                        console.log("[SOCKET] Disconnected")
+                        _socket.once("connect", async()=>{
+                            _socket.emit("hostClass", {token: localStorage.getItem('token'), classID})
+                        })
                     }
                 })
                 _socket.on("hostClass", (data: any)=>{
@@ -85,6 +91,11 @@ export default function Layout({children}:{children: any}){
                         toast.error(`Failed to host class: ${data.status}`)
                         console.error(data)
                     }
+                })
+                _socket.on("classEnd", (data:any)=>{
+                    setClassEnded(true)
+                    ended = true
+                    _socket.disconnect()
                 })
                 
             }
@@ -181,15 +192,25 @@ export default function Layout({children}:{children: any}){
                     setActiveArcus(copyActiveArcus)
                 }
             })
-            socket.on("submitResponse", (data: any)=>{
+            socket.on("submitResponse", async(data: any)=>{
                 const copyResponses = {...responses}
                 if (!copyResponses[data.task]){
                     copyResponses[data.task] = {}
                 }
                 copyResponses[data.task][data.requesterID] = data.response
-                updateResponses(copyResponses)
+                await updateResponses(copyResponses)
                 console.log("[SOCKET] Submitted response", data)
                 socket.emit("submitResponse", {token: localStorage.getItem('token'), requester: data.requester})
+            })
+            socket.on("unsubmitResponse", async(data: any)=>{
+                const copyResponses = {...responses}
+                if (!copyResponses[data.task]){
+                    copyResponses[data.task] = {}
+                }
+                delete copyResponses[data.task][data.requesterID]
+                await updateResponses(copyResponses)
+                console.log("[SOCKET] Unsubmitted response", data)
+                socket.emit("unsubmitResponse", {token: localStorage.getItem('token'), requester: data.requester})
             })
             socket.on("getClientResponse", (data: any)=>{
                 console.log("[SOCKET] Getting response", data)
@@ -199,13 +220,13 @@ export default function Layout({children}:{children: any}){
                 }
                 return socket.emit("getClientResponse", {token: localStorage.getItem('token'), requester: data.requester, response: copyResponses[data.task][data.requesterID]})
             })
-            socket.on("arcusChangeTask", (data: any)=>{
+            socket.on("arcusChangeTask", async(data: any)=>{
                 console.log("[SOCKET] Changing task", data)
                 if (data.data.restart){
                     const copyResponses = {...responses}
                     copyResponses[data.data.taskID] = {}
                     socket.emit("resetEditors", {token: localStorage.getItem('token'), taskID: data.data.taskID})
-                    updateResponses(copyResponses)
+                    await updateResponses(copyResponses)
                 }
                 if (data.data.resume){
                     setResumeTask(data.data.taskID)
@@ -275,6 +296,10 @@ export default function Layout({children}:{children: any}){
     
     useEffect(()=>{
         if (activeTask == "start" || activeTask == "end"){
+            if (timerInterval){
+                clearInterval(timerInterval)
+                setTime(-1)
+            }
             return
         }
         if (taskData && taskData.timeLimit) {
@@ -295,7 +320,7 @@ export default function Layout({children}:{children: any}){
     }, [stage, tasks, taskData, activeTask])
 
     useEffect(()=>{
-        if (checkedResponses && stage == 1 && time != 0 && Object.keys(activeUsers).length > 0 && Object.keys(responses[activeTask] || []).length >= Object.keys(activeUsers).length){
+        if (checkedResponses && stage == 1 && time != 0 && Object.keys(activeUsers).length > 0 && Object.keys(responses[activeTask] || []).length >= users.length){
             setStage(2)
             setCheckedResponses(false)
         }
@@ -310,6 +335,7 @@ export default function Layout({children}:{children: any}){
     }, [time])
     useEffect(()=>{
         if (socket){
+            console.log(time)
             socket.emit("arcusTimeUpdate", {classID, time})
         }
     }, [time, socket])
@@ -319,6 +345,11 @@ export default function Layout({children}:{children: any}){
         {loading ? <div className="h-screen w-screen flex flex-col justify-center items-center">
             <Spinner className="text-2xl"/>
         </div>
+        : classEnded ? 
+            <div className="flex flex-col h-screen w-screen items-center justify-center">
+                <h2 className="text-2xl font-bold">Class Ended</h2>
+                <p className="text-center max-w-[500px] mt-2">The current class has ended. If this was a mistake, try <a onClick={()=> window.location.reload()} className="cursor-pointer underline text-primary">hosting it again</a>.</p>
+            </div>
         : <div className="h-screen w-full bg-muted">
         <div className="flex flex-col w-full h-screen items-center justify-center">
             {children}

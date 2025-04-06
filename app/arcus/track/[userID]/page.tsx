@@ -6,7 +6,14 @@ import { presets } from "@/lib/presets";
 import { SandpackPreview, SandpackProvider } from "@codesandbox/sandpack-react";
 import { useParams, useRouter } from "next/navigation";
 import { useContext, useEffect } from "react"
-
+import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Check } from "lucide-react";
+  
 export default function TrackUser(){
     const ctx = useContext<any>(ClassContext)
     const router = useRouter()
@@ -19,8 +26,9 @@ export default function TrackUser(){
             router.push('/arcus')
         }
     }, [])
+    const optionColorsTransparent = ["bg-red-600/90", "bg-blue-600/90", "bg-amber-600/90", "bg-emerald-600/90"]
     
-    return user && <div className="w-[80vw] max-w-[650px] flex items-center mt-4 gap-2">
+    return user && <div className="w-max flex mt-4 gap-2">
         <div className="flex flex-col max-w-[225px] w-full gap-2">
             <div className="w-full flex flex-col bg-popover rounded-lg px-4 py-3 border">
                 <img src={user.avatar} className={`w-[100px] h-[100px] rounded-lg ${!isActive && 'grayscale'}`}/>
@@ -41,9 +49,8 @@ export default function TrackUser(){
                 }).length / ctx.tasks.filter((y:any)=> y.type == 'mcq').length) * 100} />
             </div>
         </div>
-        
-        <div className="h-full w-full">
-            <div className="w-full flex flex-col items-center justify-center h-full bg-popover rounded-lg overflow-hidden border">
+        <div className="h-full w-[650px]">
+            <div className="w-full flex flex-col items-center justify-center h-[300px] bg-popover rounded-lg overflow-hidden border">
                 {ctx.taskData?.type == "editor" ?
                     (ctx.editors[userID] ? 
                         /* @ts-ignore */
@@ -56,6 +63,36 @@ export default function TrackUser(){
                     <p className="font-medium opacity-70">Not in an editor</p>
                 }
             </div>
+            <Accordion type="single" collapsible className="mt-4 border-t">
+                {ctx.tasks.map((x:Record<string, any>)=>{
+                    return <AccordionItem value={x.id}>
+                        <AccordionTrigger><p className={`text-left ${ctx.responses[x.id][userID] ? 'opacity-100' : 'opacity-50'}`}>{x.name}</p> <div className="flex-1"/> <p className="text-sm mr-2 opacity-50 text-left min-w-max font-normal">{x.type == "mcq" ? "Multiple Choice" : x.type =='editor' ? "Code Editor" : x.type == 'short-answer' ? "Short Answer" : x.type == 'long-answer' && 'Long Answer'}</p></AccordionTrigger>
+                        <AccordionContent>
+                            {ctx.responses[x.id][userID] ? 
+                                <div className="w-full h-full flex items-center justify-center">
+                                    {x.type == 'mcq' ? <div className="grid grid-cols-2 w-full gap-2">
+                                        {x.options.map((option:any, index:number)=> {
+                                            return option.content && <div key={index} className={`flex px-4 items-center gap-2 h-[50px] w-full ${optionColorsTransparent[index]} text-white rounded-md`} style={{opacity: option.id == ctx.responses[x.id][userID] ? '1' : '0.5'}}>
+                                                <p className="font-medium text-sm">{option.content}</p>
+                                                {ctx.taskData.answers.includes(index) && <Check strokeWidth={'5px'} className="ml-auto"/>}
+                                            </div>
+                                        })}
+                                    </div>
+                                    : x.type == 'editor' ?
+                                        /* @ts-ignore */
+                                        <SandpackProvider style={{height: '100%', width: '100%'}} files={ctx.responses[x.id][userID]} template={presets[x.preset].template}>
+                                            <SandpackPreview style={{height: '100%', width: '100%'}} showOpenInCodeSandbox={false} showRefreshButton={false} />
+                                        </SandpackProvider>
+                                    :   <p>{ctx.responses[x.id][userID]}</p>
+                                    }
+                                </div> 
+                            : 
+                                <p className="font-medium opacity-70">No response</p>}
+                        </AccordionContent>
+                    </AccordionItem>
+                })}
+            </Accordion>
         </div>
+        <div className="flex-1"/>
     </div>
 }
