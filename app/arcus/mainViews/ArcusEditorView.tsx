@@ -66,7 +66,7 @@ export default function ArcusEditorView(){
         <p className="font-medium opacity-70 text-sm">In progress</p>
         <div className={`w-full rounded-md grid grid-cols-1 ${ctx.showTaskList ? "sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl-grid-cols-4" : "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl-grid-cols-4"} gap-2`}>
         {ctx.editors && Object.values(ctx.editors || {}).map((files: any, index: number)=> {
-                return !ctx.responses[ctx.activeTask][Object.keys(ctx.editors)[index]] && <div key={index} className="h-[175px] rounded-md border overflow-hidden relative">
+                return (ctx.responses[ctx.activeTask] ? !ctx.responses[ctx.activeTask][Object.keys(ctx.editors)[index]] : true) && <div key={index} className="h-[175px] rounded-md border overflow-hidden relative">
                     <div onClick={(e)=>{
                         e.stopPropagation()
                         setPreviewFiles(files)

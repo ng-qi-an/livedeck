@@ -65,7 +65,7 @@ export default function ArcusMCQView(){
                 </ChartContainer>
             </TabsContent>
             <TabsContent value="responses">
-                {Object.keys(ctx.responses[ctx.activeTask] || {}).map((x)=>{
+                {ctx.responses[ctx.activeTask] && Object.keys(ctx.responses[ctx.activeTask] || {}).map((x)=>{
                     const optionData = ctx.taskData.options.find((option:any)=> option.id == x)
                     return <div key={x} className="flex items-center py-2 px-4 border-b w-full max-w-[500px] hover:bg-neutral-900 cursor-pointer">
                         <p>{ctx.users.find((y:Record<string, any>)=> y.id == x) ? ctx.users.find((y:Record<string, any>)=> y.id == x).name : "Unknown"}</p>
