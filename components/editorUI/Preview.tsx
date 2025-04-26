@@ -46,6 +46,7 @@ export default function Preview(){
                             <button onClick={() => setShowLargePreview(true)} className="rounded-full border h-[30px] w-[30px] mr-2 hover:scale-110 transition-all active:scale-90 bg-white dark:bg-popover">
                                 <Icon icon="open_in_full" className="text-xs"/>
                             </button>
+                            
                         </>
                     } />
                 </motion.div>}

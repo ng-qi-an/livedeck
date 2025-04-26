@@ -14,6 +14,7 @@ export default function EditorClient(){
     const [files, setFiles] = useState<any | null>(null)
     const [actualFiles, setActualFiles] = useState<any | null>(null)
     const [resetFiles, setResetFiles] = useState<null | string>(null)
+    const [reloadEditor, setReloadEditor] = useState(false)
 
     useEffect(()=>{
         if (ctx.socket){
@@ -82,9 +83,12 @@ export default function EditorClient(){
                 } else {
                     setFiles(copyEditors[ctx.taskData.id])
                 }
+                setReloadEditor(false)
             }
-            console.log("hello people")
-            getEditor()
+            setReloadEditor(true)
+            setTimeout(()=>{
+                getEditor()
+            }, 0)
             //ctx.socket.emit("getEditor", {token: localStorage.getItem('token')})
         }
     }, [ctx.taskData, resetFiles])
@@ -112,7 +116,7 @@ export default function EditorClient(){
         : ctx.stage == 1 ? 
             <div className="w-full h-full p-2">
                 {/* @ts-ignore */}
-                <Editor showSubmit className="w-full" disconnected={ctx.disconnected} readOnly={responded} style={{width: '100% !important'}} files={files} setFiles={setFiles} template={presets[ctx.taskData.preset].template} onFilesChange={async(x:any)=> {
+                {!reloadEditor && <Editor showSubmit className="w-full" disconnected={ctx.disconnected} readOnly={responded} style={{width: '100% !important'}} files={files} setFiles={setFiles} template={presets[ctx.taskData.preset].template} onFilesChange={async(x:any)=> {
                         const copyEditors: Record<string, any> = await localforage.getItem("editors") || {}
                         copyEditors[ctx.activeTask] = x
                         await localforage.setItem("editors", copyEditors)
@@ -127,7 +131,7 @@ export default function EditorClient(){
                         console.log("eqwrfq")
                         ctx.socket.emit("unsendResponse", {token: window.localStorage.getItem("token"), task: ctx.activeTask})
                     }}
-                />
+                />}
             </div>
         : ctx.stage == 2 ?
             <>

@@ -34,6 +34,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.0.4",
+    "console-feed": "^3.8.0",
     "file-saver": "^2.0.5",
     "input-otp": "^1.4.2",
     "jszip": "^3.10.1",

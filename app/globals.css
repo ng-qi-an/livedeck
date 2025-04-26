@@ -166,7 +166,9 @@ font-variation-settings:
   /* for Chrome, Safari, and Opera */
 }
 
-
+.consoleDiv > div {
+  overflow: auto;
+}
 
 
 @layer base {
